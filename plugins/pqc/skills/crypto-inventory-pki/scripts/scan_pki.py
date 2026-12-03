@@ -5,8 +5,10 @@ Usage : python scripts/scan_pki.py <dossier|fichier> [--pkcs11-listing liste.txt
 
 Lit : certificats PEM et DER, clés publiques et privées PEM (type et taille seulement), clés
 OpenSSH, known_hosts / authorized_keys, JWKS, métadonnées SAML, magasins Java JKS (certificats,
-sans mot de passe), et une sortie de `pkcs11-tool -O`. Signale sans les ouvrir les PKCS#12 et les clés
-chiffrées. Aucune valeur de clé privée n'est écrite. Bibliothèque standard uniquement.
+sans mot de passe), et une sortie de `pkcs11-tool -O`. Les PKCS#12 sont signalés sans être ouverts,
+sauf avec --p12-password-env : leurs certificats sont alors extraits par `openssl pkcs12 -nokeys`.
+Aucune valeur de clé privée n'est écrite ni hachée : une clé est identifiée par l'empreinte de sa
+partie publique. Bibliothèque standard uniquement (OpenSSL seulement pour les PKCS#12).
 """
 
 from __future__ import annotations
@@ -14,10 +16,12 @@ from __future__ import annotations
 import argparse
 import base64
 import collections
+import datetime as dt
 import json
 import os
 import re
 import struct
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -33,21 +37,17 @@ SOURCE = "pki"
 
 def cert_finding(der: bytes, location: str):
     info = pqclib.parse_certificate(der)
-    key = info["key"]
-    extra = {
-        "subject": info["subject"], "issuer": info["issuer"], "not_before": info["not_before"],
-        "not_after": info["not_after"], "ca": info["ca"], "self_signed": info["self_signed"],
-        "eku": info["eku"], "qualified": info["qualified"], "sha256": info["sha256"],
-        "sig_family": info["signature"]["family"], "sig_param": info["signature"]["param"],
-        "sig_hash": info["signature"]["hash"],
-    }
-    detail = f"{info['subject'] or '(sans nom)'} ; expire le {info['not_after']} ; signé {info['signature']['family']}"
-    return pqclib.finding(key, source=SOURCE, location=location, usage="certificate",
-                          kind="certificate", detail=detail, extra=extra)
+    detail = (f"{info['subject'] or '(sans nom)'} ; expire le {info['not_after']} ; "
+              f"signé {pqclib.signature_name({'sig_' + k: v for k, v in info['signature'].items()})}")
+    return pqclib.certificate_finding(info, source=SOURCE, location=location, detail=detail)
 
 
-def key_finding(asset, location, detail, kind="key"):
-    return pqclib.finding(asset, source=SOURCE, location=location, kind=kind, detail=detail)
+def key_finding(asset, location, detail, key_type="public", encrypted=False):
+    """Constat de clé. `key_type` : private, public, ou request (clé publique d'une demande)."""
+    extra = {"key_type": "public" if key_type == "request" else key_type}
+    if encrypted:
+        extra["encrypted"] = True
+    return pqclib.finding(asset, source=SOURCE, location=location, kind="key", detail=detail, extra=extra)
 
 
 def scan_pem(data: bytes, location: str, findings: list, notes: list):
@@ -60,22 +60,24 @@ def scan_pem(data: bytes, location: str, findings: list, notes: list):
                 _, vs, ve = pqclib.der_read(der)
                 findings.append(key_finding(pqclib.key_from_spki(der, vs, ve), where, "clé publique"))
             elif label == "PRIVATE KEY" and der:
-                findings.append(key_finding(pqclib.parse_private_key_type(der), where, "clé privée PKCS#8 en clair"))
+                findings.append(key_finding(pqclib.parse_private_key_type(der), where, "clé privée PKCS#8 en clair", "private"))
             elif label == "OPENSSH PRIVATE KEY" and der:
-                findings.append(key_finding(pqclib.openssh_private_key_type(der), where, "clé privée OpenSSH"))
+                findings.append(key_finding(pqclib.openssh_private_key_type(der), where, "clé privée OpenSSH", "private",
+                                            encrypted=b"bcrypt" in der[:64]))
             elif label in ("RSA PRIVATE KEY", "EC PRIVATE KEY", "DSA PRIVATE KEY"):
                 if der:
                     asset = pqclib.traditional_private_key_type(label, der)
                 else:
                     asset = pqclib.classify(label.split()[0]) or pqclib._asset("UNKNOWN")
-                findings.append(key_finding(asset, where, "clé privée" + ("" if der else " chiffrée")))
+                findings.append(key_finding(asset, where, "clé privée" + ("" if der else " chiffrée"), "private",
+                                            encrypted=not der))
             elif "PRIVATE KEY" in label:
                 notes.append({"location": where, "note": "clé privée chiffrée : type illisible sans le mot de passe"})
             elif label == "CERTIFICATE REQUEST":
                 _, vs, ve = pqclib.der_read(der)
                 info = pqclib.der_children(der, vs, ve)[0]
                 spki = pqclib.der_children(der, info[1], info[2])[2]
-                findings.append(key_finding(pqclib.key_from_spki(der, spki[1], spki[2]), where, "demande de certificat"))
+                findings.append(key_finding(pqclib.key_from_spki(der, spki[1], spki[2]), where, "demande de certificat", "request"))
         except (pqclib.DerError, IndexError, TypeError, ValueError) as exc:
             notes.append({"location": where, "note": f"bloc {label} illisible : {exc}"})
 
@@ -105,8 +107,17 @@ def scan_jwks(data: bytes, location: str, findings: list):
             raw = base64.urlsafe_b64decode(jwk["n"] + "=" * (-len(jwk["n"]) % 4)).lstrip(b"\x00")
             bits = len(raw) * 8 - (8 - raw[0].bit_length()) if raw else None
             asset = pqclib._asset("RSA", str(bits) if bits else None, bits)
+            if raw:
+                asset["key_id"] = pqclib.key_id(raw)
         elif kty in ("EC", "OKP") and crv:
-            asset = pqclib.classify(crv) or pqclib._asset("UNKNOWN", crv)
+            asset = dict(pqclib.classify(crv) or pqclib._asset("UNKNOWN", crv))
+            try:  # même identifiant que le point d'un certificat ou d'une clé SSH
+                x, y = (base64.urlsafe_b64decode(jwk[k] + "=" * (-len(jwk[k]) % 4)) if isinstance(jwk.get(k), str)
+                        else b"" for k in ("x", "y"))
+                if x:
+                    asset["key_id"] = pqclib.key_id(b"\x04" + x + y if kty == "EC" else x)
+            except ValueError:
+                pass
         elif kty == "AKP":
             asset = pqclib.classify(str(jwk.get("alg"))) or pqclib._asset("UNKNOWN", str(jwk.get("alg")))
         elif kty == "oct":
@@ -114,7 +125,10 @@ def scan_jwks(data: bytes, location: str, findings: list):
         else:
             asset = pqclib._asset("UNKNOWN", str(kty))
         usage = {"sig": "signature", "enc": "encryption"}.get(jwk.get("use"))
-        f = key_finding(asset, f"{location}#{index + 1}", f"JWK kid={jwk.get('kid', '?')}")
+        private = "d" in jwk
+        f = key_finding(asset, f"{location}#{index + 1}",
+                        f"{'clé privée JWK en clair' if private else 'JWK'} kid={jwk.get('kid', '?')}",
+                        "private" if private else "public")
         if usage:
             f["usage"] = usage
         findings.append(f)
@@ -203,7 +217,8 @@ def scan_pkcs11_listing(text: str, location: str, findings: list):
             continue
         usage = item["usage"]
         f = pqclib.finding(item["asset"], source="hsm", location=f"{location}#{item['label'] or '?'}", kind="hsm-key",
-                           detail=f"{item['class']} ; usage : {usage or '?'}")
+                           detail=f"{item['class']} ; usage : {usage or '?'}",
+                           extra={"key_type": "private" if item["class"] == "Private" else "public"})
         if "sign" in usage or "verify" in usage:
             f["usage"] = "signature"
         elif "derive" in usage:
@@ -226,12 +241,39 @@ def scan_xml_certs(data: bytes, location: str, findings: list, notes: list):
             notes.append({"location": f"{location}#{index + 1}", "note": f"certificat XML illisible : {exc}"})
 
 
-def scan_file(path: str, location: str, findings: list, notes: list):
+def scan_pkcs12(path: str, location: str, findings: list, notes: list, password_env: str):
+    """Extrait les certificats d'un PKCS#12 avec OpenSSL ; les clés ne sortent jamais du fichier."""
+    if password_env not in os.environ:
+        notes.append({"location": location, "note": f"PKCS#12 non lu : la variable {password_env} n'est pas définie"})
+        return
+    out = b""
+    for legacy in ([], ["-legacy"]):  # les magasins anciens (RC2, 3DES) demandent le fournisseur legacy
+        try:
+            proc = subprocess.run(["openssl", "pkcs12", "-in", path, "-nokeys", "-passin", "env:" + password_env] + legacy,
+                                  capture_output=True, timeout=30)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            notes.append({"location": location, "note": f"PKCS#12 non lu : openssl indisponible ({exc})"})
+            return
+        if proc.returncode == 0:
+            out = proc.stdout
+            break
+    if b"-----BEGIN " not in out:
+        notes.append({"location": location, "note": "PKCS#12 non lu : mot de passe refusé ou format non pris en charge"})
+        return
+    scan_pem(out, location, findings, notes)
+    notes.append({"location": location, "note": "PKCS#12 : certificats lus ; il contient d'ordinaire aussi la clé "
+                                                "privée correspondante, protégée par le même mot de passe"})
+
+
+def scan_file(path: str, location: str, findings: list, notes: list, p12_password_env=None):
     ext = os.path.splitext(path)[1].lower()
     if ext in OPAQUE_EXT:
-        if OPAQUE_EXT[ext]:
+        if OPAQUE_EXT[ext] == "PKCS#12" and p12_password_env:
+            scan_pkcs12(path, location, findings, notes, p12_password_env)
+        elif OPAQUE_EXT[ext]:
             notes.append({"location": location, "note": f"{OPAQUE_EXT[ext]} : contenu chiffré, non lu. "
-                          "Exporter les certificats (sans les clés) vers un PEM puis relancer."})
+                          "Pour un PKCS#12, relancer avec --p12-password-env VARIABLE (certificats seulement), "
+                          "ou exporter les certificats vers un PEM."})
         return
     try:
         if os.path.getsize(path) > MAX_BYTES:
@@ -265,6 +307,9 @@ def main(argv=None):
     parser.add_argument("target", nargs="?", help="dossier ou fichier à analyser")
     parser.add_argument("--pkcs11-listing", action="append", default=[],
                         help="fichier contenant la sortie de `pkcs11-tool -O` (répétable)")
+    parser.add_argument("--p12-password-env", metavar="VARIABLE",
+                        help="nom de la variable d'environnement qui contient le mot de passe des PKCS#12 ; "
+                             "leurs certificats sont alors lus avec `openssl pkcs12 -nokeys`")
     parser.add_argument("--out", default="inventaire-pki.cbom.json", help="fichier CBOM à écrire ('-' : sortie standard)")
     args = parser.parse_args(argv)
     if not args.target and not args.pkcs11_listing:
@@ -273,7 +318,7 @@ def main(argv=None):
     files = 0
     if args.target:
         if os.path.isfile(args.target):
-            scan_file(args.target, os.path.basename(args.target), findings, notes)
+            scan_file(args.target, os.path.basename(args.target), findings, notes, args.p12_password_env)
             files = 1
         elif os.path.isdir(args.target):
             for base, dirs, names in os.walk(args.target):
@@ -283,7 +328,8 @@ def main(argv=None):
                     if os.path.islink(path) or not os.path.isfile(path):
                         continue
                     files += 1
-                    scan_file(path, os.path.relpath(path, args.target).replace(os.sep, "/"), findings, notes)
+                    scan_file(path, os.path.relpath(path, args.target).replace(os.sep, "/"), findings, notes,
+                              args.p12_password_env)
         else:
             parser.error(f"introuvable : {args.target}")
     for listing in args.pkcs11_listing:
@@ -291,20 +337,42 @@ def main(argv=None):
             hsm: list = []
             scan_pkcs11_listing(fh.read(), os.path.basename(listing), hsm)
             findings.extend(hsm)
-    # Un même certificat présent à plusieurs endroits reste un seul actif (regroupé par empreinte).
+    # Un certificat ou une clé présents à plusieurs endroits restent un seul actif : les certificats
+    # sont regroupés par empreinte, les clés par l'empreinte de leur partie publique.
     target = os.path.basename(os.path.abspath(args.target)) if args.target else "hsm"
     pqclib.write_json(pqclib.to_cbom(findings, tool="crypto-inventory-pki", target=target), args.out)
-    certs = [f for f in findings if f["kind"] == "certificate"]
+    certs: dict = {}  # un exemplaire par certificat, le premier rencontré
+    for f in findings:
+        if f["kind"] == "certificate":
+            certs.setdefault(f["sha256"], f)
+    keys = [f for f in findings if f["kind"] in pqclib.KEY_KINDS]
+    today = dt.date.today().isoformat()
+    cert_keys = {f.get("key_id") for f in certs.values()} - {None}
+    private_ids = {f.get("key_id") for f in keys if f.get("key_type") == "private"} - {None}
     summary = {
         "cbom": args.out, "fichiers_parcourus": files, "constats": len(findings),
-        "certificats": len({f["sha256"] for f in certs}),
-        "par_type": dict(collections.Counter(f["kind"] for f in findings)),
+        "certificats_distincts": len(certs),
+        "exemplaires_de_certificats": sum(1 for f in findings if f["kind"] == "certificate"),
+        "clés_distinctes": len({f.get("key_id") or f["location"] for f in keys}),
+        "exemplaires_de_clés": len(keys),
         "par_famille": dict(collections.Counter(pqclib.asset_name(f) for f in findings).most_common()),
-        "signatures_des_certificats": dict(collections.Counter(
-            f"{f['sig_family']}{'-' + f['sig_param'] if f.get('sig_param') else ''}" for f in certs)),
-        "clés_privées_en_clair": sorted({f["location"] for f in findings
-                                         if f["kind"] == "key" and "clé privée" in (f.get("detail") or "")
-                                         and "chiffrée" not in f["detail"]}),
+        "signatures_des_certificats_distincts": dict(collections.Counter(
+            pqclib.signature_name(f) for f in certs.values()).most_common()),
+        "certificats_échus": sorted(f"{f['location']} ({f['subject'] or 'sans nom'}, échu le {f['not_after']})"
+                                    for f in certs.values() if f.get("not_after") and f["not_after"] < today),
+        "clés_privées_en_clair": sorted({f["location"] for f in keys
+                                         if f.get("key_type") == "private" and f["kind"] == "key"
+                                         and not f.get("encrypted")}),
+        "certificats_dont_la_clé_privée_est_présente": sorted(
+            f["location"] for f in certs.values() if f.get("key_id") in private_ids),
+        "clés_privées_sans_certificat": sorted(
+            f["location"] for f in keys if f.get("key_type") == "private" and f["kind"] == "key"
+            and f.get("key_id") and f["key_id"] not in cert_keys),
+        "clés_privées_non_reliées": sorted(
+            f["location"] for f in keys if f.get("key_type") == "private" and f["kind"] == "key" and not f.get("key_id")),
+        "lecture": "Une clé privée est reliée à son certificat par l'empreinte de sa partie publique, lisible pour "
+                   "RSA, EC (si le point public est dans le fichier), Ed25519 et les clés OpenSSH. Les clés "
+                   "« non reliées » (ML-DSA, SLH-DSA, Ed448, clés chiffrées) sont à rapprocher à la main.",
         "non_lus": notes[:50],
     }
     if args.out != "-":

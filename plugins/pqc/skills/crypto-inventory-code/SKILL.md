@@ -22,13 +22,15 @@ Les chemins `scripts/` et `references/` sont relatifs à ce dossier.
    ```
 
    Il écrit le CBOM et affiche un résumé JSON : constats par famille, par langage, par contexte
-   (`prod`, `test`), et des `indices` (certificats, clés privées, TLS 1.3 absent).
+   (`prod`, `test`), et des `indices` (certificats, clés privées, TLS 1.3 absent, algorithme cité
+   dans une liste de refus). Un fichier seul est accepté à la place du dossier.
    Le code tiers embarqué (`vendor/`, `node_modules/`) est ignoré ; `--include-vendored` l'ajoute.
    `--asymmetric-only` écarte le symétrique et le hachage, quand seul le risque quantique intéresse.
 3. **Compléter avec un outil spécialisé si le langage s'y prête**, puis garder les deux fichiers :
    voir [references/outils-externes.md](references/outils-externes.md) (CBOMkit pour Java et Python,
    cdxgen pour JavaScript et les magasins de clés Java). Ces outils suivent les appels dans le code,
-   ce que des expressions régulières ne font pas.
+   ce que des expressions régulières ne font pas. Si aucun n'est installé ni installable, continuer
+   sans eux et l'écrire dans les limites du rendu : le scanner seul reste un inventaire valable.
 4. **Relire les constats à faible certitude.** Le scanner lit ligne par ligne ; ouvrir le fichier pour :
    - chaque constat sans taille ni courbe (`RSA`, `EC`, `ECDSA` seuls) : chercher la valeur dans une
      constante, une configuration ou un paramètre, et la noter ;
@@ -39,7 +41,9 @@ Les chemins `scripts/` et `references/` sont relatifs à ce dossier.
    vérifiée, clé de longue durée ou éphémère, donnée dont la confidentialité doit durer. Une
    vérification de signatures anciennes ne se supprime pas : la marquer « vérification seule ».
 6. **Traiter les indices** : un certificat ou une clé dans le dépôt relève de `crypto-inventory-pki` ;
-   une clé privée versionnée se signale à part, c'est un incident distinct.
+   une clé privée versionnée se signale à part, c'est un incident distinct. Le résumé liste dans
+   `fichiers_de_clés_et_certificats` tous les fichiers de ce type (`.key`, `.crt`, `.p12`, `.jks`…),
+   y compris les binaires que le script ne lit pas.
 7. **Rendre** : le chemin du CBOM, le tableau des familles trouvées, les relectures de l'étape 4, et
    ce qui n'est pas couvert (voir ci-dessous). Proposer `crypto-risk-report` pour le classement.
 
@@ -66,7 +70,14 @@ une API interne ou une bibliothèque maison, puis relancer.
 - Les binaires, les dépendances compilées et la cryptographie faite par une bibliothèque tierce
   (un client HTTP, un pilote de base de données) ne sont pas vus : seul l'appel direct l'est.
 - Symétrique et hachage sont relevés là où l'algorithme est nommé (AES, 3DES, MD5, SHA-1, SHA-2) ; la
-  taille d'une clé AES est rarement écrite près de l'appel et sort souvent « à relever ».
+  taille d'une clé AES est rarement écrite près de l'appel et sort souvent « à relever ». Le mode
+  ECB est relevé (`AES-ECB`, ou `ECB` seul quand le chiffrement n'est pas sur la même ligne) ; un CBC
+  sans contrôle d'intégrité ne se voit pas dans le texte.
+- Un JWT symétrique (HS256) sort comme un hachage SHA-256 : c'est un HMAC à secret partagé, sans
+  enjeu quantique mais à connaître. Un algorithme cité sur une ligne qui parle de refus ou
+  d'exclusion (`const refused = ['RS256', 'none']`) devient un indice, pas un constat : le relire.
+- Un nom qui porte un hachage cassé (`SHA1withRSA`, `diffie-hellman-group14-sha1`, `ssh-rsa`) donne
+  deux constats : l'algorithme asymétrique et SHA-1 ou MD5.
 - Un inventaire de code dit ce que le programme *peut* faire, pas ce que le serveur négocie réellement :
   pour cela, `crypto-audit-host`.
 

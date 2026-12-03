@@ -57,6 +57,10 @@ des poignées de main : aucune authentification n'est tentée, aucune donnée ap
    python3 scripts/scan_pcap.py capture.pcap --out inventaire-trafic.cbom.json
    ```
 
+   Sans capture sous la main, `assets/exemple.pcap` (nginx et OpenSSH, huit sessions) permet de
+   voir la forme du résultat. `tcpdump` écrit du pcap classique ; un fichier pcapng (Wireshark) se
+   convertit avec `tcpdump -r capture.pcapng -w capture.pcap`.
+
    La sonde dit ce que le serveur *accepte* ; la capture dit ce que les clients *obtiennent*, session
    par session, avec l'adresse de chaque client. C'est elle qui montre quels clients négocient
    encore du classique, et qui prouve qu'un retrait est possible. Capturer sur le chemin des vrais
@@ -70,6 +74,11 @@ des poignées de main : aucune authentification n'est tentée, aucune donnée ap
    ou non), la part des sessions observées sans post-quantique, les hôtes injoignables, et les
    fichiers CBOM.
    Proposer `crypto-risk-report` pour le classement, puis `crypto-remediate` pour corriger.
+
+Les sondes rendent le code 0 quand tous les hôtes ont répondu, 2 quand l'un d'eux est injoignable
+(son `status` et son `error` le disent en clair), 3 quand OpenSSL manque. `probe_ssh.py` donne aussi
+`authentification` (clés d'hôte) et `encore_fondé_sur_sha1` : `ssh-rsa` signe avec SHA-1 alors que
+`rsa-sha2-512` utilise la même clé avec SHA-2, et `diffie-hellman-group14-sha1` hache en SHA-1.
 
 ## Lire un verdict TLS
 

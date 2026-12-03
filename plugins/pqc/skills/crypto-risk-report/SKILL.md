@@ -28,7 +28,8 @@ Les chemins `scripts/`, `data/` et `references/` sont relatifs à ce dossier. Py
    par système, avec son produit et sa version, son responsable, sa criticité (`haute`, `moyenne`,
    `basse`), son exposition et la durée pendant laquelle ses données doivent rester protégées.
    `match` liste des fragments d'emplacement (`hôte:port`, préfixe de chemin, nom d'inventaire) qui
-   rattachent les constats au système ; `path` est la voie proposée, reprise telle quelle dans la fiche
+   rattachent les constats au système. Un fragment doit apparaître en mot entier : `10.0.0.1:22` ne
+   capte pas `10.0.0.1:2222` ; `path` est la voie proposée, reprise telle quelle dans la fiche
    (mise à niveau prévue, solution d'attente, isolement). Remplir ce que l'on sait, demander le reste à l'utilisateur ;
    un champ vide sort « à relever » dans le rapport, ce qui vaut mieux qu'une valeur supposée.
 4. **Classer** :
@@ -40,6 +41,10 @@ Les chemins `scripts/`, `data/` et `references/` sont relatifs à ce dossier. Py
 
    Sans registre, le rapport sort sans fiches par système. Sorties : `rapport.md` (tableaux calculés et passages « À rédiger »), `rapport.json` (tout le
    détail), `inventaire.cbom.json` (inventaire fusionné, annoté du niveau).
+   Dans `rapport.json` et dans le CBOM, les niveaux sont en anglais (`critical`, `high`, `medium`,
+   `low`, `ok`, `unknown`) ; `rapport.md` les affiche en français (critique, élevé, moyen, faible,
+   conforme, à qualifier). Une clé apparaît avec le début de son empreinte : deux lignes de même
+   empreinte sont la clé privée et la clé publique d'une même paire.
 5. **Lire [references/table-de-gravite.md](references/table-de-gravite.md)** avant de commenter : elle
    dit ce que chaque profil affirme, sur quelle source, avec quelle confiance, et comment réviser la
    table quand une source change.
@@ -92,6 +97,15 @@ Garder ce plan, que `assess.py` prépare :
 
 - Un niveau `conforme` sur un échange hybride ne dit rien de l'authentification du même service :
   regarder la ligne du certificat.
+- Avec le profil `alerte-2026-12`, un hybride ou un algorithme fondé sur ML-KEM-768 ou ML-DSA-65
+  sort `faible` : il protège du quantique, mais reste sous la cible de l'avis (ML-KEM-1024, ML-DSA-87).
+- Un certificat échu garde son niveau cryptographique et figure en plus dans « Certificats échus » :
+  encore servi, c'est un incident ; sinon, un reliquat à supprimer.
+- Le même dépôt inventorié depuis deux racines ne compte qu'une fois quand les chemins se recouvrent
+  (`conf/nginx.conf` et `depot/conf/nginx.conf`, même ligne) ; deux copies dans des dossiers sans
+  rapport restent deux emplacements.
+- `eidas` seul ne juge pas ce qui est déjà déprécié (RSA 1024 y sort « à qualifier ») : toujours
+  l'accompagner de `socle`.
 - Un serveur qui accepte l'hybride *et* le classique fait apparaître les groupes classiques en
   `élevé` : c'est voulu, un client ancien les négocie encore. Le dire plutôt que de les masquer.
 - Les CBOM d'autres outils n'ont pas toujours la taille de clé : ces actifs sortent moins bien

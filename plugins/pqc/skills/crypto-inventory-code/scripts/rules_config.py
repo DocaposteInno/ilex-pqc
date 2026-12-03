@@ -8,15 +8,18 @@ un nom non reconnu plutôt que de l'ignorer.
 KEX, SIG = "key-exchange", "signature"
 
 RULES = [
-    {"id": "nginx-ssl-ecdh-curve", "re": r"(?:^|[;{\s])ssl_ecdh_curve\s+(?P<list>[^;#]+);", "usage": KEX, "strict": True},
+    {"id": "nginx-ssl-ecdh-curve", "re": r"(?:^|[;{\s])(?:ssl_ecdh_curve|ssl_conf_command\s+(?:Groups|Curves))\s+(?P<list>[^;#]+);", "usage": KEX, "strict": True},
     {"id": "apache-openssl-groups", "re": r"^\s*SSLOpenSSLConfCmd\s+(?:Curves|Groups)\s+(?P<list>\S+)", "usage": KEX, "strict": True},
     {"id": "haproxy-curves", "re": r"\b(?:ssl-default-(?:bind|server)-curves|curves)\s+(?P<list>[\w:.-]+)", "usage": KEX, "strict": True},
     {"id": "envoy-ecdh-curves", "re": r"\becdh_curves\s*:\s*\[?(?P<list>[^\]\n#]+)", "usage": KEX, "strict": True},
     {"id": "openssl-cnf-groups", "re": r"^\s*(?:Groups|Curves)\s*=\s*(?P<list>[^#\n]+)", "usage": KEX, "strict": True},
     {"id": "openssl-cnf-sigalgs", "re": r"^\s*SignatureAlgorithms\s*=\s*(?P<list>[^#\n]+)", "usage": SIG},
-    {"id": "ssh-kexalgorithms", "re": r"^\s*KexAlgorithms\s+(?P<list>\S+)", "usage": KEX, "strict": True, "flags": 2},
-    {"id": "ssh-key-algorithms", "re": r"^\s*(?:HostKeyAlgorithms|PubkeyAcceptedAlgorithms|PubkeyAcceptedKeyTypes|CASignatureAlgorithms|HostbasedAcceptedAlgorithms)\s+(?P<list>\S+)", "usage": SIG, "strict": True, "flags": 2},
-    {"id": "ssh-ciphers-macs", "re": r"^\s*(?:Ciphers|MACs)\s+(?P<list>\S+)", "flags": 2},
+    {"id": "ssh-kexalgorithms", "re": r"^\s*KexAlgorithms\s+(?P<list>\S+)", "usage": KEX, "strict": True, "flags": 2, "removal_prefix": True},
+    {"id": "ssh-key-algorithms", "re": r"^\s*(?:HostKeyAlgorithms|PubkeyAcceptedAlgorithms|PubkeyAcceptedKeyTypes|CASignatureAlgorithms|HostbasedAcceptedAlgorithms)\s+(?P<list>\S+)", "usage": SIG, "strict": True, "flags": 2, "removal_prefix": True},
+    {"id": "ssh-ciphers-macs", "re": r"^\s*(?:Ciphers|MACs)\s+(?P<list>\S+)", "flags": 2, "removal_prefix": True},
+    # Suites TLS 1.2. Le mot `ciphers` nu n'est lu qu'en tête de ligne (stunnel) ou sur une ligne
+    # `bind`/`server` de HAProxy : ailleurs c'est du texte.
+    {"id": "tls12-ciphers", "re": r"(?:(?:^|[;{\s])(?:ssl_ciphers|SSLCipherSuite(?!\s+TLSv1\.3)|ssl-default-(?:bind|server)-ciphers)\s+|^\s*CipherString\s*=\s*|^\s*ciphers\s*=\s*|^\s*(?:bind|server)\s.*\sciphers\s+)[\"']?(?P<list>[\w:!+@-]+)", "symmetric": True},
     {"id": "tls-ciphersuites", "re": r"(?:^|[;{\s])(?:ssl_conf_command\s+Ciphersuites|SSLCipherSuite\s+TLSv1\.3|ssl-default-bind-ciphersuites|Ciphersuites\s*=)\s*(?P<list>[\w:-]+)"},
     {"id": "wifi-key-mgmt", "re": r"^\s*wpa_key_mgmt\s*=\s*(?P<list>[^#\n]+)", "usage": KEX,
      "map": {"sae": "ecdh-p256", "ft-sae": "ecdh-p256", "owe": "ecdh-p256", "sae-ext-key": "ecdh-p384",
@@ -25,7 +28,8 @@ RULES = [
      "map": {"19": "ecdh-p256", "20": "ecdh-p384", "21": "ecdh-p521", "15": "modp3072", "14": "modp2048"}},
     {"id": "wifi-ciphers", "re": r"^\s*(?:rsn_pairwise|wpa_pairwise|pairwise|group|group_cipher)\s*=\s*(?P<list>[^#\n]+)",
      "map": {"ccmp": "aes-128", "gcmp": "aes-128", "ccmp-256": "aes-256", "gcmp-256": "aes-256", "tkip": "rc4", "wep104": "rc4", "wep40": "rc4"}},
-    {"id": "strongswan-proposals", "re": r"^\s*(?:proposals|esp_proposals|ike|esp)\s*=\s*(?P<list>[^#\n]+)", "usage": KEX},
+    {"id": "strongswan-proposals", "re": r"^\s*(?:proposals|esp_proposals|ike|esp)\s*=\s*(?P<list>[^#\n]+)",
+     "split": "-", "asym_usage": KEX},
     {"id": "jdk-tls-namedgroups", "re": r"jdk\.tls\.namedGroups\s*=\s*\"?(?P<list>[\w,\s.-]+)", "usage": KEX, "strict": True},
     {"id": "go-tls-curve-env", "re": r"GODEBUG\s*=.*tlsmlkem=0", "alg": "X25519", "usage": KEX},
     {"id": "tls-protocols", "re": r"(?:^|[;{\s])(?:ssl_protocols|SSLProtocol)\s+(?![^;#\n]*TLSv1\.3)(?![^;#\n]*\ball\b)[^;#\n]+", "flags": 2,

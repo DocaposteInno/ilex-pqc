@@ -38,6 +38,9 @@ Les chemins `scripts/` et `references/` sont relatifs à ce dossier.
    montrent que plus aucun client ne le négocie.
 6. **Valider la syntaxe, puis recharger** : `nginx -t`, `sshd -t`, `haproxy -c -f`, `apachectl -t`,
    compilation et tests pour du code. Garder une session ouverte pendant un changement SSH.
+   Une sonde lancée avant le rechargement mesure encore l'ancien réglage. Si le logiciel n'est pas
+   sur la machine où l'on travaille, la syntaxe n'est pas validée : le dire, livrer le diff, et
+   laisser la validation et la mesure « après » à qui exploite le service.
 7. **Mesurer après**, avec la même commande qu'avant, et comparer :
 
    ```sh
@@ -47,7 +50,14 @@ Les chemins `scripts/` et `references/` sont relatifs à ce dossier.
    `compare.py` lit des `rapport.json`, pas la sortie brute d'une sonde : passer chaque mesure par
    `assess.py` de `crypto-risk-report` (`--out-dir rapport-avant`, puis `rapport-apres`). Il liste
    ce qui est corrigé, ce qui reste, ce qui est apparu et les protections ajoutées. Un repli
-   classique ajouté avec l'hybride sort en « apparu » : c'est attendu pendant la transition.
+   classique ajouté avec l'hybride sort en « apparu » et donne le code de retour 1 : c'est attendu
+   pendant la transition, le champ `lecture` de la sortie l'explique.
+   La comparaison se fait par emplacement : mêmes hôtes et mêmes fichiers avant et après. Si les
+   fichiers ont changé de dossier entre les deux mesures (`/etc/nginx` avant, une copie de travail
+   après), le script rapproche les deux racines et le dit dans `racines_rapprochées` ;
+   `--keep-paths` compare les chemins tels quels.
+   Si rien ne correspond, tout sort « corrigé » d'un côté et « apparu » de l'autre, et le champ
+   `lecture` le signale.
    Une correction n'est faite que si la mesure le montre.
 8. **Rendre** : le constat traité, le diff, les deux mesures, ce qui reste classique et pourquoi, et
    la prochaine étape (retrait du classique, renouvellement de certificat).

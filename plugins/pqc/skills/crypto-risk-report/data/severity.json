@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-03",
+  "version": "2026-12-03.1",
   "levels": [
     "ok",
     "low",
@@ -30,16 +30,25 @@
       ],
       "rules": [
         {
+          "id": "socle-mode-ecb",
+          "match": {
+            "family": [
+              "SYM"
+            ],
+            "param_re": "ECB$"
+          },
+          "level": "high",
+          "normative": "non",
+          "why": "Mode ECB : deux blocs identiques donnent deux chiffrés identiques, la structure des données reste visible. Le défaut ne dépend pas de la taille de clé.",
+          "action": "Remplacer par un mode authentifié (AES-GCM) ; vérifier d'abord que l'usage n'est pas le chiffrement d'un seul bloc aléatoire (enveloppe de clé)."
+        },
+        {
           "id": "socle-chiffrement-obsolete",
           "match": {
             "family": [
               "SYM"
             ],
-            "param": [
-              "DES",
-              "3DES",
-              "RC4"
-            ]
+            "param_re": "^(DES|3DES|RC4)"
           },
           "level": "high",
           "normative": "non",
@@ -180,12 +189,12 @@
         {
           "label": "NSA, « Immediate Actions to Push Toward Post-Quantum », PP-26-4956, décembre 2026, version 1.0",
           "url": "https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF",
-          "read": "lu en entier (7 pages, texte fourni par l'utilisateur le 2026-12-03)"
+          "read": "lu en entier (7 pages, texte intégral, le 2026-12-03)"
         },
         {
           "label": "Déclaration commune ONCD/NSA/CISA du 02/12/2026",
           "url": "https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities",
-          "read": "lu par un sous-agent de recherche"
+          "read": "lu via un assistant de recherche, non relu par un humain"
         },
         {
           "label": "F. Valsorda, analyse de l'avis, 02/12/2026",
@@ -256,6 +265,19 @@
           "normative": "non",
           "why": "Condensat de 384 bits ou plus.",
           "action": "Rien."
+        },
+        {
+          "id": "alerte-hybride-sous-cible",
+          "match": {
+            "family": [
+              "HYBRID-KEM"
+            ],
+            "param_re": "768|512"
+          },
+          "level": "low",
+          "normative": "non",
+          "why": "Échange hybride fondé sur ML-KEM-768 : protège du quantique, mais sous la cible CNSA 2.0 de l'avis (ML-KEM-1024).",
+          "action": "Garder ; proposer en premier SecP384r1MLKEM1024 là où les clients le permettent."
         },
         {
           "id": "alerte-hybride",
@@ -411,12 +433,12 @@
         {
           "label": "UE, feuille de route PQC coordonnée v1.1 (11/06/2025) : haut risque fin 2030, reste fin 2035",
           "url": "https://ec.europa.eu/newsroom/dae/redirection/document/117507",
-          "read": "lu par un sous-agent de recherche"
+          "read": "lu via un assistant de recherche, non relu par un humain"
         },
         {
           "label": "BSI TR-02102-1 version 2026-01 : échange de clés classique seul jusqu'à fin 2031 au plus",
           "url": "https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TG02102/BSI-TR-02102-1.pdf",
-          "read": "lu par un sous-agent de recherche"
+          "read": "lu via un assistant de recherche, non relu par un humain"
         },
         {
           "label": "NIST IR 8547 (final, 27/10/2026)",
@@ -574,7 +596,7 @@
         {
           "label": "ETSI TS 119 312 V2.1.1 (2026-06)",
           "url": "https://www.etsi.org/deliver/etsi_ts/119300_119399/119312/02.01.01_60/ts_119312v020101p.pdf",
-          "read": "PDF lu par un sous-agent de recherche"
+          "read": "PDF lu via un assistant de recherche, non relu par un humain"
         }
       ],
       "rules": [

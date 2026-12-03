@@ -51,7 +51,7 @@ sont installés.
 <!-- plugins:start -->
 | Plugin | Description | Version |
 | --- | --- | --- |
-| `pqc` | Migration post-quantique : inventaire cryptographique du code, des serveurs (TLS, SSH, configurations) et des certificats, clés et HSM ; rapport de risque sourcé (alerte NSA de décembre 2026, calendrier quantique, eIDAS) ; remédiation mesurée avant et après. | 0.1.0 |
+| `pqc` | Migration post-quantique : inventaire cryptographique du code, des serveurs (TLS, SSH, configurations) et des certificats, clés et HSM ; rapport de risque sourcé (alerte NSA de décembre 2026, calendrier quantique, eIDAS) ; remédiation mesurée avant et après. | 0.1.1 |
 <!-- plugins:end -->
 
 ### pqc

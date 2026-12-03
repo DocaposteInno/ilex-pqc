@@ -42,15 +42,31 @@ def _prop(value):
     return value
 
 
+def read_json(path: str, what: str):
+    """Lit un fichier JSON ; une erreur donne un message, pas une trace Python."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except OSError as exc:
+        raise SystemExit(f"{what} illisible : {path} ({exc.strerror or exc})")
+    except ValueError as exc:
+        raise SystemExit(f"{what} : {path} n'est pas un fichier JSON valide ({exc})")
+    if not isinstance(data, dict):
+        raise SystemExit(f"{what} : {path} ne contient pas un objet JSON")
+    return data
+
+
 def load_assets(path: str, skipped: collections.Counter):
-    with open(path, encoding="utf-8") as fh:
-        bom = json.load(fh)
+    bom = read_json(path, "inventaire")
     assets = []
     for comp in bom.get("components", []):
         if comp.get("type") != "cryptographic-asset":
             continue
         props = {p["name"][len(pqclib.PROP):]: _prop(p.get("value", ""))
                  for p in comp.get("properties", []) if p.get("name", "").startswith(pqclib.PROP)}
+        if props.get("derived"):
+            continue  # composant de liaison (clé d'un certificat, algorithme de signature), pas un constat
+        props.pop("level", None)  # un inventaire déjà classé est reclassé avec la table courante
         occurrences = comp.get("evidence", {}).get("occurrences", [])
         if "family" in props:
             asset = props
@@ -67,6 +83,9 @@ def load_assets(path: str, skipped: collections.Counter):
         asset["occurrences"] = [dict(o, inventory=os.path.basename(path)) for o in occurrences] or \
             [{"location": os.path.basename(path), "inventory": os.path.basename(path)}]
         assets.append(asset)
+        if asset.get("hash_asset"):
+            assets.append(dict(asset.pop("hash_asset"), source="externe", kind="algorithm", context="prod",
+                               occurrences=[dict(o) for o in asset["occurrences"]]))
     return assets
 
 
@@ -80,6 +99,9 @@ def foreign_asset(comp: dict):
     if base is None:
         return None
     asset = dict(base, source="externe", kind="algorithm")
+    digest = pqclib.weak_hash(names[0]) if base["family"] not in ("SYM", "HASH") else None
+    if digest:
+        asset["hash_asset"] = digest  # « SHA1withRSA » : le hachage cassé de la signature compte aussi
     for extra in names[2:]:
         other = pqclib.classify(extra) if extra else None
         if other and other.get("param"):
@@ -97,13 +119,42 @@ def foreign_asset(comp: dict):
 def merge(assets: list):
     merged: dict = {}
     for a in assets:
+        ident = a.get("sha256") or a.get("subject")
+        if a["kind"] in pqclib.KEY_KINDS:  # deux clés distinctes de même taille restent deux actifs
+            ident = a.get("key_id") or a["occurrences"][0]["location"]
         key = (a["family"], a.get("param"), a["usage"], a["kind"], a.get("source"), a["context"],
-               a.get("sha256") or a.get("subject"), a.get("exposure"))
+               ident, a.get("key_type"), a.get("exposure"))
+        if a["kind"] in pqclib.KEY_KINDS and a.get("key_id"):
+            key = ("key", a["key_id"], a.get("key_type"), a["kind"], a["context"])
         if key in merged:
             merged[key]["occurrences"].extend(a["occurrences"])
         else:
             merged[key] = a
+    for a in merged.values():
+        a["occurrences"] = distinct_places(a["occurrences"])
     return list(merged.values())
+
+
+def distinct_places(occurrences: list) -> list:
+    """Retire les doublons d'un même fichier vu depuis deux racines (`conf/x:7` et `depot/conf/x:7`).
+
+    Seulement entre deux inventaires différents : dans un même inventaire, `nginx.conf` et
+    `deploy/nginx.conf` sont deux fichiers.
+    """
+    def norm(o):
+        text = o["location"].replace(os.sep, "/")
+        return text[2:] if text.startswith("./") else text
+
+    kept = []
+    for o in sorted(occurrences, key=lambda o: -len(o["location"])):
+        tail = "/" + norm(o)
+        same = [k for k in kept if k.get("line") == o.get("line") and
+                (norm(k) == norm(o) or (o.get("line") and k.get("inventory") != o.get("inventory")
+                                        and norm(k).endswith(tail)))]
+        if not same:
+            kept.append(o)
+    order = {id(o): i for i, o in enumerate(occurrences)}
+    return sorted(kept, key=lambda o: order[id(o)])
 
 
 CRITICALITY = {"haute": 8, "moyenne": 3, "basse": 0}
@@ -113,8 +164,7 @@ def load_registry(path):
     """Registre des systèmes : qui possède quoi, sur quel produit, avec quelle criticité."""
     if not path:
         return []
-    with open(path, encoding="utf-8") as fh:
-        systems = json.load(fh).get("systems", [])
+    systems = read_json(path, "registre").get("systems", [])
     for system in systems:
         missing = [k for k in ("name", "match") if not system.get(k)]
         if missing:
@@ -126,12 +176,22 @@ def load_registry(path):
 
 
 def attach_systems(assets: list, systems: list):
-    """Rattache chaque emplacement à un système : son `match` est contenu dans l'emplacement ou le nom de l'inventaire."""
+    """Rattache chaque emplacement à un système.
+
+    Un `match` doit apparaître dans l'emplacement ou le nom de l'inventaire sans couper un mot :
+    `10.0.0.1:22` ne capte ni `10.0.0.1:2222` ni `110.0.0.1:22`. La garde ne s'applique qu'aux
+    bords qui sont eux-mêmes une lettre ou un chiffre : `services/portail/` reste un préfixe.
+    """
+    def whole(m):
+        return (r"(?<!\w)" if m[:1].isalnum() else "") + re.escape(m) + (r"(?!\w)" if m[-1:].isalnum() else "")
+
+    for sy in systems:
+        sy["_re"] = [re.compile(whole(m)) for m in sy["match"]]
     for a in assets:
         names = []
         for o in a["occurrences"]:
             text = f"{o.get('inventory', '')} {o['location']}"
-            hit = next((sy for sy in systems if any(m in text for m in sy["match"])), None)
+            hit = next((sy for sy in systems if any(r.search(text) for r in sy["_re"])), None)
             o["system"] = hit["name"] if hit else None
             if hit and hit["name"] not in names:
                 names.append(hit["name"])
@@ -141,6 +201,8 @@ def attach_systems(assets: list, systems: list):
             a["exposure"] = "external" if any(sy.get("exposure") == "external" for sy in owned) else a.get("exposure")
         a["criticality_bonus"] = max((CRITICALITY.get(sy["criticality"], 3) for sy in owned), default=0)
         a["long_data"] = any((sy.get("data_lifetime_years") or 0) >= 10 for sy in owned)
+    for sy in systems:
+        del sy["_re"]
 
 
 def is_long_lived(a: dict) -> bool:
@@ -227,7 +289,13 @@ def describe(a: dict) -> str:
     name = pqclib.asset_name(a)
     if a["kind"] == "certificate":
         role = "AC" if a.get("ca") else "certificat"
-        return f"{name}, {role} « {a.get('subject') or '?'} », expire le {a.get('not_after') or '?'}"
+        when = f"ÉCHU depuis le {a['not_after']}" if a.get("expired") else f"expire le {a.get('not_after') or '?'}"
+        return f"{name}, {role} « {a.get('subject') or '?'} », {when}"
+    if a["kind"] in pqclib.KEY_KINDS:
+        label = {"private": "clé privée", "public": "clé publique"}.get(a.get("key_type"), "clé")
+        where_ = " (HSM)" if a["kind"] == "hsm-key" else ""
+        ident = f", empreinte {a['key_id'][:12]}" if a.get("key_id") else ""
+        return f"{name}, {label}{where_}{ident}"
     return name
 
 
@@ -279,6 +347,14 @@ def render_md(report: dict, table: dict) -> str:
     for rule, h in sorted(used.items(), key=lambda kv: ORDER.index(kv[1]["level"])):
         out.append(f"| {rule} | {LABEL[h['level']]} | {h['profile']} | {h['normative']} | {h['why']} | {h['action']} |")
     out.append("")
+    expired = grouped([a for a in prod if a.get("expired")])
+    if expired:
+        out += ["## Certificats échus", "",
+                "Leur niveau ci-dessus ne dit rien de leur échéance. Un certificat échu est soit encore servi "
+                "(incident à traiter tout de suite), soit un reliquat à supprimer : dans les deux cas, pas un "
+                "sujet de migration.", "", "| Certificat | Où |", "| --- | --- |"]
+        out += [f"| {describe(g['asset'])} | {where(dict(g['asset'], occurrences=g['occurrences']))} |" for g in expired]
+        out.append("")
     quiet = grouped([a for a in prod if a["level"] in ("ok", "low")])
     if quiet:
         out += ["## Conforme ou à faible enjeu", "", "| Actif | Usage | Niveau | Vu par | Où |", "| --- | --- | --- | --- | --- |"]
@@ -310,7 +386,9 @@ def render_md(report: dict, table: dict) -> str:
     for name in report["profiles"]:
         for src in table["profiles"][name]["sources"]:
             out.append(f"- {name} : [{src['label']}]({src['url']}) ; lecture : {src['read']}")
-    out += ["", f"Table de gravité : version {table['version']}.", "", "## Limites", "",
+    out += ["", f"Table de gravité : version {table['version']}. Les mentions « lecture » décrivent comment les auteurs "
+            "de la table ont lu chaque source à cette date, pas une vérification faite pendant ce diagnostic.",
+            "", "## Limites", "",
             "À rédiger : ce qui n'a pas été inventorié (dépôts, hôtes, HSM, archives), les outils absents, "
             "les constats « à qualifier ».", ""]
     if report["skipped_total"]:
@@ -325,14 +403,9 @@ def annotated_cbom(assets: list) -> dict:
         for o in a["occurrences"]:
             f = {k: v for k, v in a.items() if k not in ("occurrences", "hits", "priority")}
             f.update(location=o["location"], line=o.get("line"), detail=o.get("additionalContext"), rule=None)
+            f.setdefault("source", "externe")
             findings.append(f)
-    bom = pqclib.to_cbom(findings, tool="crypto-risk-report", target="inventaire fusionné")
-    levels = {}
-    for a in assets:
-        levels.setdefault(pqclib.asset_name(a), a["level"])
-    for comp in bom["components"]:
-        comp["properties"].append({"name": pqclib.PROP + "level", "value": levels.get(comp["name"], "unknown")})
-    return bom
+    return pqclib.to_cbom(findings, tool="crypto-risk-report", target="inventaire fusionné")
 
 
 def main(argv=None):
@@ -346,8 +419,7 @@ def main(argv=None):
                                            "produit, responsable, criticité, durée de vie des données")
     parser.add_argument("--table", default=os.path.join(HERE, "..", "data", "severity.json"))
     args = parser.parse_args(argv)
-    with open(args.table, encoding="utf-8") as fh:
-        table = json.load(fh)
+    table = read_json(args.table, "table de gravité")
     profiles = [p.strip() for p in args.profiles.split(",") if p.strip()]
     unknown = [p for p in profiles if p not in table["profiles"]]
     if unknown:
@@ -357,6 +429,13 @@ def main(argv=None):
     for path in args.inventories:
         assets.extend(load_assets(path, skipped))
     assets = merge(assets)
+    if not assets:
+        print("avertissement : aucun actif cryptographique lu dans les inventaires fournis ; "
+              "le rapport sera vide. Vérifier les fichiers passés en argument.", file=sys.stderr)
+    today = dt.date.today().isoformat()
+    for a in assets:
+        if a["kind"] == "certificate" and a.get("not_after") and str(a["not_after"])[:10] < today:
+            a["expired"] = True
     systems = load_registry(args.registry)
     attach_systems(assets, systems)
     assets = assess(assets, table, profiles)
@@ -368,6 +447,7 @@ def main(argv=None):
         "inventories": [os.path.basename(p) for p in args.inventories], "profiles": profiles,
         "summary": {k: dict(v) for k, v in summary.items()},
         "skipped": dict(skipped.most_common(20)), "skipped_total": sum(skipped.values()),
+        "expired_certificates": sum(1 for a in assets if a.get("expired")),
         "assets": assets,
     }
     if systems:
@@ -391,6 +471,7 @@ def main(argv=None):
     pqclib.write_json(annotated_cbom(assets), os.path.join(args.out_dir, "inventaire.cbom.json"))
     print(json.dumps({"dossier": args.out_dir, "actifs": len(assets), "synthèse": report["summary"],
                       "ignorés_hors_périmètre": report["skipped_total"],
+                      "certificats_échus": report["expired_certificates"],
                       "premières_priorités": [f"{LABEL[a['level']]} : {describe(a)} ({a['usage']})"
                                               for a in assets[:8]]}, indent=2, ensure_ascii=False))
     return 0

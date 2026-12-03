@@ -21,6 +21,8 @@ Quand on n'a que la configuration, le dire : le constat porte sur l'intention, p
 | Le serveur accepte l'hybride (sonde) et toutes les sessions observées sont hybrides | Le repli classique peut être retiré : aucun client ne s'en sert sur la période capturée. |
 | Des sessions classiques subsistent | Identifier ces clients (adresse source dans la capture, journaux du serveur) avant tout retrait. |
 | Échange de clés « RSA » en TLS 1.2 | Transport de clé RSA : aucune confidentialité persistante, le pire cas pour la capture en vue d'un déchiffrement ultérieur. |
+| `sessions_avec_nouvelle_tentative` non vide | Le serveur a refusé le premier groupe du client (HelloRetryRequest) : le plus souvent un client hybride face à un serveur classique. Le serveur est à migrer, le client est prêt. |
+| `sessions_non_lues` supérieur à zéro | Réponses du serveur tronquées ou illisibles : le décompte est incomplet, recapturer avant de conclure. |
 | Un serveur absent de l'inventaire apparaît | Un service a été oublié : l'ajouter aux cibles. |
 
 Une capture ne vaut que pour sa durée et son point de mesure : dire les deux dans le rendu. En

@@ -36,7 +36,9 @@ keytool -list -rfc -keystore magasin.p12 -storepass:env STOREPASS > magasin.pem
 openssl pkcs12 -in fichier.p12 -nokeys -passin env:P12PASS -out fichier-certs.pem
 ```
 
-`-nokeys` n'exporte que les certificats.
+`-nokeys` n'exporte que les certificats. `scan_pki.py --p12-password-env P12PASS` lance cette même
+commande sur chaque `.p12` et `.pfx` du dossier (avec `-legacy` en second essai pour les magasins
+chiffrés en RC2 ou 3DES), sans écrire de fichier intermédiaire.
 
 ## Autorité de certification
 

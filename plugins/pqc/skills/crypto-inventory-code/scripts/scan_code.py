@@ -27,7 +27,11 @@ VENDOR = re.compile(r"(^|/)(vendor|third[_-]?party|external|deps|node_modules)/"
 TEST = re.compile(r"(^|/)(tests?|__tests__|spec|testdata|fixtures?|mocks?|examples?)/"
                   r"|(^|/)test_[^/]+$|[._-](test|spec)\.[a-z]+$|_test\.go$|Tests?\.(java|cs|kt)$", re.I)
 TEXT_EXT = {".json", ".xml", ".md", ".txt", ".pem", ".pub", ".jwk", ".jwks", ".html", ".gradle",
-            ".sql", ".rb", ".php", ".swift", ".dart", ".ex", ".erl", ".lua", ".pl", ".ps1"}
+            ".sql", ".rb", ".php", ".swift", ".dart", ".ex", ".erl", ".lua", ".pl", ".ps1",
+            ".key", ".crt", ".cer", ".csr", ".p8", ".pk8"}
+# Clés, certificats et magasins : leur présence est signalée même quand le fichier est binaire.
+KEY_MATERIAL_EXT = {".key", ".pem", ".crt", ".cer", ".der", ".p8", ".pk8", ".p12", ".pfx", ".jks",
+                    ".jceks", ".keystore", ".truststore", ".bks", ".csr"}
 MAX_BYTES = 2_000_000
 
 
@@ -65,16 +69,27 @@ def scan(root: str, include_vendored: bool = False):
     compile_all()
     findings, hints = [], []
     stats = collections.Counter()
-    for base, dirs, files in os.walk(root):
+    material = []
+    single = os.path.isfile(root)
+    given = os.path.normpath(root).replace(os.sep, "/").lstrip("/")
+    if single:
+        walk = [(os.path.dirname(root) or ".", [], [os.path.basename(root)])]
+        root = os.path.dirname(root) or "."
+    else:
+        walk = os.walk(root)
+    for base, dirs, files in walk:
         dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS or (include_vendored and d == "node_modules"))
         for name in sorted(files):
             path = os.path.join(base, name)
             rel = os.path.relpath(path, root).replace(os.sep, "/")
             ext = os.path.splitext(name)[1].lower()
+            if ext in KEY_MATERIAL_EXT and (single or context_of(rel, include_vendored) is not None):
+                material.append(rel)
             sets = rules_for(name, ext)
             if not sets:
                 continue
-            context = context_of(rel, include_vendored)
+            # Un fichier seul garde le contexte que disent ses dossiers (`tests/`, `vendor/`).
+            context = context_of(given if single else rel, include_vendored or single)
             if context is None:
                 stats["fichiers_tiers_ignorés"] += 1
                 continue
@@ -96,21 +111,21 @@ def scan(root: str, include_vendored: bool = False):
                                                  skip_comments=source == "config")
                 findings.extend(found)
                 hints.extend(hinted)
-    return findings, hints, stats
+    return findings, hints, stats, material
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("root", help="dossier du dépôt à analyser")
+    parser.add_argument("root", help="dossier du dépôt à analyser (ou un fichier seul)")
     parser.add_argument("--out", default="inventaire-code.cbom.json", help="fichier CBOM à écrire ('-' : sortie standard)")
     parser.add_argument("--include-vendored", action="store_true",
                         help="analyser aussi le code tiers embarqué (vendor/, node_modules/...)")
     parser.add_argument("--asymmetric-only", action="store_true",
                         help="ne pas relever le chiffrement symétrique ni les fonctions de hachage")
     args = parser.parse_args(argv)
-    if not os.path.isdir(args.root):
+    if not os.path.exists(args.root):
         parser.error(f"dossier introuvable : {args.root}")
-    findings, hints, stats = scan(args.root, args.include_vendored)
+    findings, hints, stats, material = scan(args.root, args.include_vendored)
     if args.asymmetric_only:
         findings = [f for f in findings if f["family"] not in ("SYM", "HASH")]
     pqclib.write_json(pqclib.to_cbom(findings, tool="crypto-inventory-code", target=os.path.basename(os.path.abspath(args.root))), args.out)
@@ -123,6 +138,11 @@ def main(argv=None):
         "langages_sans_règle": "Swift, Kotlin natif, PHP, Ruby, Dart : seules les règles génériques s'appliquent",
         "indices": hints[:50],
     }
+    if material:
+        summary["fichiers_de_clés_et_certificats"] = {
+            "nombre": len(material), "exemples": material[:20],
+            "à_faire": "Les lire avec crypto-inventory-pki (type, taille, échéance). Une clé privée versionnée "
+                       "est un incident distinct de la migration : la signaler."}
     if args.out != "-":
         print(json.dumps(summary, indent=2, ensure_ascii=False))
     return 0
