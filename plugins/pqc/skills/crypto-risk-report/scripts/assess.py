@@ -136,12 +136,21 @@ def merge(assets: list):
 
 
 def distinct_places(occurrences: list) -> list:
-    """Retire les doublons d'un même fichier vu depuis deux racines (`conf/x:7` et `depot/conf/x:7`)."""
+    """Retire les doublons d'un même fichier vu depuis deux racines (`conf/x:7` et `depot/conf/x:7`).
+
+    Seulement entre deux inventaires différents : dans un même inventaire, `nginx.conf` et
+    `deploy/nginx.conf` sont deux fichiers.
+    """
+    def norm(o):
+        text = o["location"].replace(os.sep, "/")
+        return text[2:] if text.startswith("./") else text
+
     kept = []
     for o in sorted(occurrences, key=lambda o: -len(o["location"])):
-        tail = "/" + o["location"].replace(os.sep, "/").lstrip("./")
+        tail = "/" + norm(o)
         same = [k for k in kept if k.get("line") == o.get("line") and
-                (k["location"] == o["location"] or (o.get("line") and k["location"].replace(os.sep, "/").endswith(tail)))]
+                (norm(k) == norm(o) or (o.get("line") and k.get("inventory") != o.get("inventory")
+                                        and norm(k).endswith(tail)))]
         if not same:
             kept.append(o)
     order = {id(o): i for i, o in enumerate(occurrences)}
@@ -169,11 +178,15 @@ def load_registry(path):
 def attach_systems(assets: list, systems: list):
     """Rattache chaque emplacement à un système.
 
-    Un `match` doit apparaître dans l'emplacement ou le nom de l'inventaire en mot entier :
-    `10.0.0.1:22` ne capte ni `10.0.0.1:2222` ni `110.0.0.1:22`.
+    Un `match` doit apparaître dans l'emplacement ou le nom de l'inventaire sans couper un mot :
+    `10.0.0.1:22` ne capte ni `10.0.0.1:2222` ni `110.0.0.1:22`. La garde ne s'applique qu'aux
+    bords qui sont eux-mêmes une lettre ou un chiffre : `services/portail/` reste un préfixe.
     """
+    def whole(m):
+        return (r"(?<!\w)" if m[:1].isalnum() else "") + re.escape(m) + (r"(?!\w)" if m[-1:].isalnum() else "")
+
     for sy in systems:
-        sy["_re"] = [re.compile(r"(?<!\w)" + re.escape(m) + r"(?!\w)") for m in sy["match"]]
+        sy["_re"] = [re.compile(whole(m)) for m in sy["match"]]
     for a in assets:
         names = []
         for o in a["occurrences"]:

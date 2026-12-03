@@ -146,7 +146,10 @@ CARGO = [
 
 # Règles valables dans tout fichier texte.
 # Mots qui signalent une liste de refus : l'algorithme cité n'y est pas utilisé.
-REFUSAL = r"(?i)refus|reject|den(?:y|ied|ylist)|forbid|block(?:ed|list)|blacklist|disallow|not[_ -]?allowed|unsupported|insecure|banned|interdit|exclu"
+# L'identifiant de refus doit introduire la liste où l'algorithme est cité (`refused = ['RS256', …`) :
+# un mot de refus ailleurs sur la ligne, ou en commentaire après, ne compte pas.
+REFUSAL = (r"(?i)(?:refus|reject|den(?:y|ied)|forbid|block|blacklist|disallow|not[_ -]?allowed|unsupported|insecure"
+           r"|banned|interdit|exclu)\w*\s*[:=(]\s*[\[({]?\s*(?:['\"][\w-]+['\"]\s*,\s*)*$")
 
 GENERIC = [
     {"id": "jwt-alg", "re": r"['\"](?P<alg>RS256|RS384|RS512|PS256|PS384|PS512|ES256|ES384|ES512|ES256K|EdDSA)['\"]", "usage": SIG,
@@ -161,8 +164,9 @@ GENERIC = [
      "hint": "Clé privée dans le dépôt : lire son type avec crypto-inventory-pki, et signaler sa présence (elle ne devrait pas être versionnée)."},
     {"id": "pem-certificate", "re": r"-----BEGIN CERTIFICATE-----",
      "hint": "Certificat dans le dépôt : l'inventorier avec crypto-inventory-pki."},
-    # Mode ECB nommé seul (`modes.ECB()`, `AES.MODE_ECB`) ; « AES/ECB/… » est déjà lu avec son chiffrement.
-    {"id": "mode-ecb", "re": r"(?<![A-Za-z/])(?:MODE_)?(?P<alg>ECB)(?![A-Za-z/])"},
+    # Mode ECB : seulement sous une forme de code (`modes.ECB`, `MODE_ECB`, `aes-128-ecb`), jamais le mot seul.
+    {"id": "mode-ecb", "re": r"(?:MODE_|\bmodes\.|CipherMode\.)(?P<alg>ECB)\b"},
+    {"id": "cipher-ecb-name", "re": r"(?i)(?<![\w/-])(?P<alg>(?:aes|des3?|3des|des-ede3?)[-_]?(?:128|192|256)?[-_]ecb)(?![\w-])"},
 ]
 
 BY_EXTENSION = {

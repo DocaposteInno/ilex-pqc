@@ -52,9 +52,10 @@ Les chemins `scripts/` et `references/` sont relatifs à ce dossier.
    ce qui est corrigé, ce qui reste, ce qui est apparu et les protections ajoutées. Un repli
    classique ajouté avec l'hybride sort en « apparu » et donne le code de retour 1 : c'est attendu
    pendant la transition, le champ `lecture` de la sortie l'explique.
-   La comparaison se fait par emplacement : mêmes hôtes et mêmes fichiers avant et après. Les
-   chemins sont comparés relativement à leur dossier commun, donc `/etc/nginx` avant et une copie
-   de travail après désignent les mêmes fichiers ; `--keep-paths` compare les chemins tels quels.
+   La comparaison se fait par emplacement : mêmes hôtes et mêmes fichiers avant et après. Si les
+   fichiers ont changé de dossier entre les deux mesures (`/etc/nginx` avant, une copie de travail
+   après), le script rapproche les deux racines et le dit dans `racines_rapprochées` ;
+   `--keep-paths` compare les chemins tels quels.
    Si rien ne correspond, tout sort « corrigé » d'un côté et « apparu » de l'autre, et le champ
    `lecture` le signale.
    Une correction n'est faite que si la mesure le montre.

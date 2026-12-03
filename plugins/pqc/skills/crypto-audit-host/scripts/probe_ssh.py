@@ -43,7 +43,7 @@ def kexinit(host: str, port: int, timeout: float = 8.0) -> dict:
             line = b""
             while not line.endswith(b"\n") and len(line) < 512:
                 line += _recv_exact(sock, 1)
-                if len(line) == 4 and not line.isascii():
+                if line[-1] < 9 or (len(line) <= 4 and line[-1] > 126):  # octets de contrôle : protocole binaire
                     raise ConnectionError("le service ne parle pas SSH sur ce port")
             if line.startswith(b"SSH-"):
                 banner = line.strip()

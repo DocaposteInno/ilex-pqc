@@ -594,12 +594,24 @@ class Recette011(unittest.TestCase):
     def test_expired_certificate_and_overlapping_roots(self):
         cert = {"not_after": "2020-01-02", "subject": "CN=vieux", "ca": False, "eku": [], "self_signed": True, "sha256": "a"}
         kex = pqclib.classify("prime256v1")
-        report, text = self.assess([
+        other = os.path.join(self.tmp, "racine.cbom.json")  # le même dépôt, inventorié depuis une autre racine
+        pqclib.write_json(pqclib.to_cbom([
+            pqclib.finding(kex, source="config", location="banc/depot/conf/nginx.conf", line=7, usage="key-exchange")],
+            tool="t", target="t"), other)
+        src = os.path.join(self.tmp, "in.cbom.json")
+        pqclib.write_json(pqclib.to_cbom([
             pqclib.finding(pqclib._asset("RSA", "2048", 2048), source="pki", location="c.pem", usage="certificate",
                            kind="certificate", extra=cert),
             pqclib.finding(kex, source="config", location="conf/nginx.conf", line=7, usage="key-exchange"),
-            pqclib.finding(kex, source="config", location="banc/depot/conf/nginx.conf", line=7, usage="key-exchange"),
-            pqclib.finding(kex, source="config", location="autre/nginx.conf", line=7, usage="key-exchange")])
+            pqclib.finding(kex, source="config", location="autre/nginx.conf", line=7, usage="key-exchange")],
+            tool="t", target="t"), src)
+        out = os.path.join(self.tmp, "r")
+        code, _, stderr = run("crypto-risk-report", "assess.py", src, other, "--out-dir", out)
+        self.assertEqual(code, 0, stderr)
+        with open(os.path.join(out, "rapport.json"), encoding="utf-8") as fh:
+            report = json.load(fh)
+        with open(os.path.join(out, "rapport.md"), encoding="utf-8") as fh:
+            text = fh.read()
         self.assertEqual(report["expired_certificates"], 1)
         self.assertIn("## Certificats échus", text)
         self.assertIn("ÉCHU depuis le 2020-01-02", text)
@@ -761,6 +773,140 @@ class ProbeDetails(unittest.TestCase):
             code, _, stderr = run("crypto-remediate", "compare.py", paths[0], os.path.join(tmp, "absent.json"))
             self.assertNotEqual(code, 0)
             self.assertNotIn("Traceback", stderr)
+
+
+class ContreRecette(unittest.TestCase):
+    """Défauts trouvés par la contre-recette des corrections 0.1.1."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = self._tmp.name
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def write(self, rel, text):
+        path = os.path.join(self.tmp, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        return path
+
+    def assess(self, inventories, *args, out="r"):
+        out = os.path.join(self.tmp, out)
+        code, stdout, stderr = run("crypto-risk-report", "assess.py", *inventories, "--out-dir", out, *args)
+        self.assertEqual(code, 0, stderr)
+        with open(os.path.join(out, "rapport.json"), encoding="utf-8") as fh:
+            return json.load(fh), out
+
+    def cbom(self, name, findings):
+        path = os.path.join(self.tmp, name)
+        pqclib.write_json(pqclib.to_cbom(findings, tool="t", target="t"), path)
+        return path
+
+    def test_registry_path_prefix_still_matches(self):
+        kex = pqclib.classify("prime256v1")
+        src = self.cbom("c.cbom.json", [
+            pqclib.finding(kex, source="config", location="services/portail/nginx.conf", line=2, usage="key-exchange"),
+            pqclib.finding(kex, source="config", location="services/portail-admin/nginx.conf", line=2, usage="key-exchange")])
+        reg = self.write("reg.json", json.dumps({"systems": [
+            {"name": "Portail", "match": ["services/portail/"]}, {"name": "Admin", "match": ["services/portail-admin"]}]}))
+        report, _ = self.assess([src], "--registry", reg)
+        systems = {o["location"]: o["system"] for a in report["assets"] for o in a["occurrences"]}
+        self.assertEqual(systems, {"services/portail/nginx.conf": "Portail", "services/portail-admin/nginx.conf": "Admin"})
+
+    def test_merged_inventory_reads_back_identically(self):
+        kex = pqclib.classify("x25519")
+        key = dict(pqclib._asset("RSA", "2048", 2048), key_id="ab" * 32)
+        findings = [pqclib.finding(kex, source="tls", location=f"h{i}:443", usage="key-exchange", kind="protocol",
+                                   extra={"exposure": exposure}) for i, exposure in enumerate(("internal", "external"))]
+        findings.append(pqclib.finding(key, source="pki", location="k.pem#1", kind="key",
+                                       extra={"key_type": "private", "encrypted": True}))
+        report, out = self.assess([self.cbom("a.cbom.json", findings)])
+        merged = os.path.join(out, "inventaire.cbom.json")
+        again, _ = self.assess([merged], out="r2")
+        self.assertEqual(len(report["assets"]), 3)
+        self.assertEqual(sorted((a["family"], a["level"], a.get("exposure")) for a in again["assets"]),
+                         sorted((a["family"], a["level"], a.get("exposure")) for a in report["assets"]))
+        with open(merged, encoding="utf-8") as fh:
+            material = [c["cryptoProperties"]["relatedCryptoMaterialProperties"] for c in json.load(fh)["components"]
+                        if c["cryptoProperties"]["assetType"] == "related-crypto-material"]
+        self.assertEqual(material[0]["securedBy"], {"mechanism": "Software"})  # une clé chiffrée le reste
+
+    def test_same_inventory_keeps_two_files_with_the_same_name(self):
+        kex = pqclib.classify("prime256v1")
+        src = self.cbom("c.cbom.json", [
+            pqclib.finding(kex, source="config", location="nginx.conf", line=3, usage="key-exchange"),
+            pqclib.finding(kex, source="config", location="deploy/nginx.conf", line=3, usage="key-exchange")])
+        report, _ = self.assess([src])
+        self.assertEqual(sorted(o["location"] for o in report["assets"][0]["occurrences"]), ["deploy/nginx.conf", "nginx.conf"])
+
+    def test_cipher_strings_and_free_text(self):
+        self.write("etc/nginx.conf", "server {\n  ssl_ciphers 'ECDHE-RSA-AES128-SHA:DES-CBC3-SHA';\n}\n")
+        self.write("etc/stunnel.conf", "ciphers = ECDHE-RSA-AES256-GCM-SHA384\n")
+        self.write("etc/haproxy.cfg", "  bind :443 ssl crt /x.pem ciphers RC4-SHA\n")
+        self.write("etc/app.yaml", 'description: "we removed legacy ciphers RC4 and DES from the list"\nnote: allowed ciphers des\n')
+        self.write("etc/ipsec.conf", "  esp=3des-md5\n  ike=aes256-sha256-modp1024\n")
+        out = os.path.join(self.tmp, "o.json")
+        code, _, stderr = run("crypto-audit-host", "scan_configs.py", os.path.join(self.tmp, "etc"), "--out", out)
+        self.assertEqual(code, 0, stderr)
+        with open(out, encoding="utf-8") as fh:
+            comps = json.load(fh)["components"]
+        where = {}
+        for c in comps:
+            props = {p["name"][9:]: p["value"] for p in c["properties"]}
+            for o in c["evidence"]["occurrences"]:
+                where.setdefault(os.path.basename(o["location"]), set()).add((c["name"], props["usage"]))
+        self.assertEqual(where["nginx.conf"], {("AES-128", "symmetric"), ("3DES", "symmetric")})
+        self.assertEqual(where["stunnel.conf"], {("AES-256", "symmetric")})
+        self.assertEqual(where["haproxy.cfg"], {("RC4", "symmetric")})
+        self.assertNotIn("app.yaml", where)
+        self.assertEqual(where["ipsec.conf"], {("3DES", "symmetric"), ("MD5", "hash"), ("AES-256", "symmetric"),
+                                               ("SHA-256", "hash"), ("DH-1024", "key-exchange")})
+
+    def test_ecb_word_and_refusal_words_in_passing(self):
+        self.write("repo/docs/rates.md", "Rates are taken from the ECB daily feed.\n")
+        self.write("repo/src/R.java", "// ECB reference rate\nint x = 1;\n")
+        self.write("repo/src/c.js", "const c = crypto.createCipheriv('aes-128-ecb', k, null);\n"
+                                    "jwt.verify(t, pub, { algorithms: ['RS256'] }); // insecure 'none' is disallowed\n"
+                                    "https.get({ rejectUnauthorized: false, alg: 'ES256' });\n"
+                                    "const denied = ['PS512', 'none'];\n")
+        self.write("repo/tests/helpers.py", "k = rsa.generate_private_key(public_exponent=65537, key_size=2048)\n")
+        out = os.path.join(self.tmp, "o.json")
+        code, stdout, stderr = run("crypto-inventory-code", "scan_code.py", os.path.join(self.tmp, "repo"), "--out", out)
+        self.assertEqual(code, 0, stderr)
+        with open(out, encoding="utf-8") as fh:
+            places = {(c["name"], o["location"], o.get("line")) for c in json.load(fh)["components"]
+                      for o in c["evidence"]["occurrences"]}
+        self.assertFalse([p for p in places if p[1] in ("docs/rates.md", "src/R.java")])
+        self.assertIn(("AES-128-ECB", "src/c.js", 1), places)
+        self.assertIn(("RSA", "src/c.js", 2), places)
+        self.assertIn(("ECDSA-P-256", "src/c.js", 3), places)
+        self.assertFalse([p for p in places if p[1:] == ("src/c.js", 4)])
+        code, stdout, stderr = run("crypto-inventory-code", "scan_code.py",
+                                   os.path.join(self.tmp, "repo", "tests", "helpers.py"), "--out", out)
+        self.assertEqual(json.loads(stdout)["par_contexte"], {"test": 1}, stderr)
+
+    def test_compare_root_change_is_stable(self):
+        def report(files, level="high"):
+            return {"assets": [{"family": "EC", "param": "P-256", "usage": "key-exchange", "source": "config", "level": level,
+                                "hits": [{"rule": "r"}], "occurrences": [{"location": f, "line": 1} for f in files]}]}
+
+        def compare(before, after, *args):
+            b = self.write("b.json", json.dumps(before))
+            a = self.write("a.json", json.dumps(after))
+            code, stdout, stderr = run("crypto-remediate", "compare.py", b, a, *args)
+            self.assertNotIn("Traceback", stderr)
+            return code, json.loads(stdout)
+
+        # Un fichier n'a plus de constat : l'autre reste « inchangé », sans changement de racine.
+        code, result = compare(report(["etc/nginx/nginx.conf", "etc/ssh/sshd_config"]), report(["etc/nginx/nginx.conf"]))
+        self.assertEqual((code, result["bilan"]["inchangé"], result["bilan"]["corrigé"], result["bilan"]["apparu"]), (0, 1, 1, 0))
+        # Chemins absolus et relatifs mêlés : la copie de travail est rapprochée de /etc/nginx.
+        code, result = compare(report(["/etc/nginx/nginx.conf", "/etc/nginx/conf.d/a.conf"]),
+                               report(["copie/nginx.conf", "copie/conf.d/a.conf"]))
+        self.assertEqual((code, result["bilan"]["inchangé"]), (0, 2))
+        self.assertEqual(result["racines_rapprochées"], {"avant": "/etc/nginx", "après": "copie"})
 
 
 if __name__ == "__main__":

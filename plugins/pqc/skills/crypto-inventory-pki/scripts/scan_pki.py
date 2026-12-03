@@ -369,7 +369,7 @@ def main(argv=None):
             f["location"] for f in keys if f.get("key_type") == "private" and f["kind"] == "key"
             and f.get("key_id") and f["key_id"] not in cert_keys),
         "clés_privées_non_reliées": sorted(
-            f["location"] for f in keys if f.get("key_type") == "private" and not f.get("key_id")),
+            f["location"] for f in keys if f.get("key_type") == "private" and f["kind"] == "key" and not f.get("key_id")),
         "lecture": "Une clé privée est reliée à son certificat par l'empreinte de sa partie publique, lisible pour "
                    "RSA, EC (si le point public est dans le fichier), Ed25519 et les clés OpenSSH. Les clés "
                    "« non reliées » (ML-DSA, SLH-DSA, Ed448, clés chiffrées) sont à rapprocher à la main.",

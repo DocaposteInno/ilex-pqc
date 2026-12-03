@@ -37,30 +37,49 @@ def load(path: str) -> dict:
     return report
 
 
-def common_root(report: dict) -> str:
-    """Dossier commun aux fichiers d'un rapport, pour comparer des chemins relatifs."""
-    paths = [o["location"].replace(os.sep, "/") for a in report["assets"]
-             if str(a.get("source", "")).split(":")[0] in FILE_SOURCES for o in a["occurrences"] if "/" in o["location"]]
-    if not paths:
-        return ""
-    root = os.path.commonpath([os.path.dirname(p) or "." for p in paths]) if len(paths) > 1 else os.path.dirname(paths[0])
-    return "" if root in (".", "") else root.rstrip("/") + "/"
+def is_file(asset: dict) -> bool:
+    return str(asset.get("source", "")).split(":")[0] in FILE_SOURCES
 
 
-def index(report: dict, keep_paths: bool) -> dict:
+def file_paths(report: dict) -> set:
+    return {o["location"].replace(os.sep, "/") for a in report["assets"] if is_file(a) for o in a["occurrences"]}
+
+
+def root_mapping(before: set, after: set):
+    """Cherche le changement de dossier racine entre deux mesures : (racine avant, racine après).
+
+    Chaque fichier « après » absent d'« avant » vote pour le fichier « avant » qui partage avec lui
+    la plus longue fin de chemin ; la paire de racines la plus votée l'emporte. Des chemins
+    identiques ne votent pas : sans changement de racine, rien n'est réécrit.
+    """
+    votes: dict = {}
+    for path in after - before:
+        parts, best = path.split("/"), None
+        for other in before - after:
+            theirs, n = other.split("/"), 0
+            while n < min(len(parts), len(theirs)) and parts[-1 - n] == theirs[-1 - n]:
+                n += 1
+            if n and (best is None or n > best[0]):
+                best = (n, "/".join(theirs[:-n]), "/".join(parts[:-n]))
+        if best and best[1] != best[2]:
+            votes[best[1:]] = votes.get(best[1:], 0) + 1
+    return max(votes, key=lambda k: (votes[k], -len(k[0]))) if votes else None
+
+
+def index(report: dict, mapping=None) -> dict:
+    """Niveau de chaque (actif, usage, emplacement). `mapping` ramène les chemins « après » sur la racine « avant »."""
     out = {}
-    root = "" if keep_paths else common_root(report)
     for asset in report["assets"]:
         name = asset["family"] + (f"-{asset['param']}" if asset.get("param") else "")
-        is_file = str(asset.get("source", "")).split(":")[0] in FILE_SOURCES
         for occ in asset["occurrences"]:
             # L'emplacement entier : le numéro de ligne vit dans un champ séparé, et `hôte:port`
-            # doit rester distinct d'un serveur à l'autre. Les chemins de fichiers sont rendus
-            # relatifs à leur dossier commun : `/etc/nginx` avant et une copie ailleurs après
-            # désignent alors les mêmes fichiers.
+            # doit rester distinct d'un serveur à l'autre.
             where = occ["location"].replace(os.sep, "/")
-            if is_file and root and where.startswith(root):
-                where = where[len(root):]
+            if mapping and is_file(asset):
+                old, new = mapping
+                if not new or where == new or where.startswith(new + "/"):
+                    rest = where[len(new):].lstrip("/") if new else where
+                    where = f"{old}/{rest}" if old else rest
             key = (name, asset["usage"], where)
             if RANK[asset["level"]] >= RANK.get(out.get(key, {}).get("level", "ok"), 0):
                 out[key] = {"level": asset["level"], "rules": [h["rule"] for h in asset["hits"]]}
@@ -76,9 +95,11 @@ def main(argv=None):
     parser.add_argument("before")
     parser.add_argument("after")
     parser.add_argument("--keep-paths", action="store_true",
-                        help="comparer les chemins de fichiers tels quels, sans les rendre relatifs à leur dossier commun")
+                        help="comparer les chemins de fichiers tels quels, sans chercher un changement de dossier racine")
     args = parser.parse_args(argv)
-    before, after = index(load(args.before), args.keep_paths), index(load(args.after), args.keep_paths)
+    first, second = load(args.before), load(args.after)
+    mapping = None if args.keep_paths else root_mapping(file_paths(first), file_paths(second))
+    before, after = index(first), index(second, mapping)
     result = {"corrigé": [], "amélioré": [], "inchangé": [], "aggravé": [], "apparu": []}
     for key, b in before.items():
         a = after.get(key)
@@ -99,6 +120,8 @@ def main(argv=None):
         elif key not in before and (a["level"] == "ok" or key[0].startswith(POST_QUANTUM)):
             result["protection ajoutée"].append(line(key, a["level"]))
     result["bilan"] = {k: len(v) for k, v in result.items()}
+    if mapping:
+        result["racines_rapprochées"] = {"avant": mapping[0] or ".", "après": mapping[1] or "."}
     code = 1 if result["aggravé"] or result["apparu"] else 0
     result["code_de_retour"] = code
     result["lecture"] = (

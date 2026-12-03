@@ -70,7 +70,9 @@ def scan(root: str, include_vendored: bool = False):
     findings, hints = [], []
     stats = collections.Counter()
     material = []
-    if os.path.isfile(root):
+    single = os.path.isfile(root)
+    given = os.path.normpath(root).replace(os.sep, "/").lstrip("/")
+    if single:
         walk = [(os.path.dirname(root) or ".", [], [os.path.basename(root)])]
         root = os.path.dirname(root) or "."
     else:
@@ -81,12 +83,13 @@ def scan(root: str, include_vendored: bool = False):
             path = os.path.join(base, name)
             rel = os.path.relpath(path, root).replace(os.sep, "/")
             ext = os.path.splitext(name)[1].lower()
-            if ext in KEY_MATERIAL_EXT and context_of(rel, include_vendored) is not None:
+            if ext in KEY_MATERIAL_EXT and (single or context_of(rel, include_vendored) is not None):
                 material.append(rel)
             sets = rules_for(name, ext)
             if not sets:
                 continue
-            context = context_of(rel, include_vendored)
+            # Un fichier seul garde le contexte que disent ses dossiers (`tests/`, `vendor/`).
+            context = context_of(given if single else rel, include_vendored or single)
             if context is None:
                 stats["fichiers_tiers_ignorés"] += 1
                 continue

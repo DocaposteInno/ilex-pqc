@@ -9,8 +9,9 @@ Corrections issues d'une recette de la version 0.1.0 sur un banc d'essai.
 - Inventaire du code : les fichiers `.key`, `.crt`, `.cer`, `.p8` sont lus, tous les fichiers de clés
   et de certificats sont listés dans le résumé, le mode ECB donne un indice, un fichier seul est accepté.
 - Configurations : un retrait OpenSSH (`KexAlgorithms -…`) ou OpenSSL (`-groupe`, `!suite`) n'est plus
-  compté comme une présence ; `ssl_conf_command Groups`, les suites TLS 1.2 (`ssl_ciphers`,
-  `SSLCipherSuite`, HAProxy) et le chiffrement des propositions strongSwan sont lus.
+  compté comme une présence ; `ssl_conf_command Groups` et les suites TLS 1.2 (`ssl_ciphers`,
+  `SSLCipherSuite`, HAProxy, stunnel) sont lus ; une proposition strongSwan est découpée en
+  chiffrement, hachage et groupe.
 - Rapport : rattachement au registre par mot entier (`:22` ne capte plus `:2222`), section « Certificats
   échus », doublons d'un même fichier vu depuis deux racines retirés, erreurs de fichier en clair,
   avertissement quand aucun actif n'est lu, hachage conservé pour un nom comme `SHA1withRSA`.
@@ -34,7 +35,8 @@ Corrections issues d'une recette de la version 0.1.0 sur un banc d'essai.
   algorithme cité dans une liste de refus devient un indice.
 - Sondes : `probe_ssh.py` donne un verdict d'authentification et ne reste plus en attente sur un port
   qui ne parle pas SSH ; `probe_tls.py` résume l'erreur OpenSSL en une phrase.
-- Comparaison : chemins comparés relativement à leur dossier commun (`--keep-paths` pour l'éviter).
+- Comparaison : un changement de dossier racine entre les deux mesures est reconnu et signalé
+  (`--keep-paths` pour l'éviter).
 - Une capture d'exemple est livrée (`crypto-audit-host/assets/exemple.pcap`). Tests exécutés sous
   Python 3.9 et 3.12.
 

@@ -157,7 +157,7 @@ def classify(token: str):
 SYMMETRIC = [
     (r"(?<![a-z])aes[-_/ ]?(128|192|256)|aes(128|192|256)", "AES", None),
     (r"chacha20", "ChaCha20", 256),
-    (r"3des|des-?ede3?|triple-?des|tdea|desede", "3DES", 112),
+    (r"3des|des-?ede3?|des-?cbc3|triple-?des|tdea|desede", "3DES", 112),
     (r"rc4|arcfour", "RC4", 128),
     (r"(?<![a-z0-9])des(?![a-z])", "DES", 56),
     (r"(?<![a-z])aes", "AES", None),
@@ -245,8 +245,10 @@ def scan_text(text: str, rules: list, *, source: str, location: str, context: st
     groupe `list` (valeur d'une directive, découpée). `near` cherche une taille ou une courbe
     dans les lignes voisines. `strict` classe UNKNOWN un nom non reconnu au lieu de l'ignorer.
     `symmetric` ne retient d'un nom que son chiffrement symétrique (suites TLS 1.2).
-    `unless` est un motif qui, s'il est présent sur la ligne, transforme le constat en indice :
-    un algorithme cité dans une liste de refus n'est pas un usage.
+    `unless` est un motif cherché dans ce qui précède le constat sur la ligne ; s'il s'y trouve,
+    le constat devient un indice : un algorithme cité dans une liste de refus n'est pas un usage.
+    `split` redécoupe chaque nom (propositions strongSwan `aes128-sha256-x25519`) ; `asym_usage`
+    donne l'usage des seuls algorithmes asymétriques ainsi trouvés.
 
     Dans une liste, un nom précédé de `-` ou `!` est un retrait : il n'est pas inventorié.
     Avec `removal_prefix` (OpenSSH), un `-` en tête retire toute la liste des valeurs par
@@ -264,7 +266,7 @@ def scan_text(text: str, rules: list, *, source: str, location: str, context: st
                     hints.append({"location": location, "line": no, "hint": rule["hint"],
                                   "detail": line.strip()[:160]})
                     continue
-                if rule.get("unless") and rule["unless"].search(line):
+                if rule.get("unless") and rule["unless"].search(line[:m.start()]):
                     hints.append({"location": location, "line": no, "detail": line.strip()[:160],
                                   "hint": f"« {m.group(0).strip()[:40]} » semble cité dans une liste de refus ou "
                                           "d'exclusion : non compté comme un usage, à relire."})
@@ -279,6 +281,8 @@ def scan_text(text: str, rules: list, *, source: str, location: str, context: st
                                               "Sonder le service pour connaître la liste effective."})
                         continue
                     tokens = LIST_SEP.split(value)
+                    if rule.get("split"):
+                        tokens = [part for tok in tokens for part in tok.split(rule["split"])]
                 else:
                     tokens = [groups.get("alg") or rule.get("alg") or ""]
                 for tok in tokens:
@@ -303,8 +307,11 @@ def scan_text(text: str, rules: list, *, source: str, location: str, context: st
                     elif rule.get("near") and asset["bits"] is None:
                         window = "\n".join([line[m.start():]] + lines[no:no + rule.get("window", 5)])
                         _apply_near(asset, rule["near"].search(window))
+                    usage = rule.get("usage")
+                    if rule.get("asym_usage") and asset["family"] not in ("SYM", "HASH"):
+                        usage = rule["asym_usage"]
                     findings.append(finding(
-                        asset, source=source, location=location, line=no, usage=rule.get("usage"),
+                        asset, source=source, location=location, line=no, usage=usage,
                         kind=rule.get("kind", "algorithm"), context=context,
                         detail=line.strip()[:160], rule=rule["id"]))
                     digest = weak_hash(tok) if asset["family"] not in ("SYM", "HASH", "UNKNOWN") else None
@@ -766,7 +773,7 @@ QUANTUM_LEVEL = {("ML-KEM", "512"): 1, ("ML-KEM", "768"): 3, ("ML-KEM", "1024"):
 PROPERTIES = ("family", "param", "bits", "usage", "kind", "source", "context", "note", "mode",
               "key_id", "key_type", "not_before", "not_after", "subject", "issuer", "serial", "ca",
               "self_signed", "eku", "qualified", "sha256", "sig_family", "sig_param", "sig_hash",
-              "exposure", "level")
+              "exposure", "encrypted", "level")
 
 
 def finding(asset: dict, *, source: str, location: str, line=None, usage=None, kind="algorithm",
@@ -861,11 +868,11 @@ def to_cbom(findings: list, *, tool: str, target: str) -> dict:
     for f in findings:
         if f["kind"] in KEY_KINDS and f.get("key_id"):
             # Une clé identifiée est un seul actif, qu'elle soit vue en PEM, en SSH ou dans un JWKS.
-            key = ("key", f["key_id"], f.get("key_type"), f["kind"], f["context"])
+            key = ("key", f["key_id"], f.get("key_type"), f["kind"], f["context"], f.get("exposure"))
         else:
             ident = f["location"] if f["kind"] in KEY_KINDS else f.get("sha256")
             key = (f["family"], f.get("param"), f["usage"], f["kind"], f["source"], f["context"],
-                   ident, f.get("key_type"))
+                   ident, f.get("key_type"), f.get("exposure"))
         groups.setdefault(key, []).append(f)
     ordered = sorted(groups.items(), key=lambda kv: [str(x) for x in kv[0]])
     public_keys = {items[0]["key_id"]: _ref("crypto", key) for key, items in ordered
