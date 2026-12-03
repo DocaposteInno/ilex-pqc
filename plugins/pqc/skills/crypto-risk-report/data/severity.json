@@ -30,16 +30,25 @@
       ],
       "rules": [
         {
+          "id": "socle-mode-ecb",
+          "match": {
+            "family": [
+              "SYM"
+            ],
+            "param_re": "ECB$"
+          },
+          "level": "high",
+          "normative": "non",
+          "why": "Mode ECB : deux blocs identiques donnent deux chiffrés identiques, la structure des données reste visible. Le défaut ne dépend pas de la taille de clé.",
+          "action": "Remplacer par un mode authentifié (AES-GCM) ; vérifier d'abord que l'usage n'est pas le chiffrement d'un seul bloc aléatoire (enveloppe de clé)."
+        },
+        {
           "id": "socle-chiffrement-obsolete",
           "match": {
             "family": [
               "SYM"
             ],
-            "param": [
-              "DES",
-              "3DES",
-              "RC4"
-            ]
+            "param_re": "^(DES|3DES|RC4)"
           },
           "level": "high",
           "normative": "non",

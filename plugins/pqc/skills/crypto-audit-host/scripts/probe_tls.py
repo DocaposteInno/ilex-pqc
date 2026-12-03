@@ -71,6 +71,22 @@ def handshake(openssl, host, port, extra, timeout, starttls=None):
             "cipher": cipher.group(1) if cipher else None, "raw": out}
 
 
+def openssl_error(raw: str) -> str:
+    """Résume la sortie d'un `s_client` qui a échoué en une phrase lisible."""
+    known = [("Connection refused", "connexion refusée (aucun service sur ce port)"),
+             ("Name or service not known", "nom d'hôte introuvable"), ("getaddrinfo", "nom d'hôte introuvable"),
+             ("No route to host", "hôte injoignable (pas de route)"), ("timed out", "délai dépassé"),
+             ("wrong version number", "le service ne parle pas TLS sur ce port (essayer --starttls)"),
+             ("handshake failure", "poignée de main refusée par le serveur"),
+             ("alert protocol version", "version de protocole refusée par le serveur"),
+             ("unexpected eof", "connexion fermée par le serveur pendant la poignée de main")]
+    for needle, text in known:
+        if needle.lower() in raw.lower():
+            return text
+    reasons = re.findall(r"error:[0-9A-Fa-f]+:[^:\n]*:[^:\n]*:([^:\n]+)", raw)
+    return reasons[-1].strip() if reasons else "poignée de main non aboutie, sans message d'OpenSSL"
+
+
 def group_name(line: str) -> str:
     """« ECDH, prime256v1, 256 bits » -> prime256v1 ; « DH, 2048 bits » -> ffdhe2048."""
     fields = [f.strip() for f in line.split(",")]
@@ -96,7 +112,7 @@ def probe(openssl, target, timeout, starttls, exposure, pq_known, findings):
     base = handshake(openssl, host, port, ["-showcerts"], timeout, starttls)
     if not base["ok"]:
         return {"target": target, "status": "injoignable ou poignée de main refusée",
-                "error": base.get("error") or (base.get("raw") or "")[-300:]}
+                "error": base.get("error") or openssl_error(base.get("raw") or "")}
     result = {"target": target, "status": "ok", "protocole_par_défaut": base["protocol"],
               "groupe_par_défaut": base["group"], "signature_serveur": base["peer_signature"],
               "groupes_acceptés": [], "groupes_refusés": [], "groupes_non_testés": []}
@@ -145,14 +161,9 @@ def probe(openssl, target, timeout, starttls, exposure, pq_known, findings):
         role = "feuille" if index == 0 else "intermédiaire ou racine"
         certs.append({"rôle": role, "sujet": info["subject"], "clé": pqclib.asset_name(info["key"]),
                       "signé_par": info["signature"]["family"], "expire": info["not_after"]})
-        findings.append(pqclib.finding(
-            info["key"], source="tls", location=f"{target}#cert{index}", usage="certificate", kind="certificate",
-            detail=f"{role} : {info['subject']} ; expire le {info['not_after']}",
-            extra={"subject": info["subject"], "issuer": info["issuer"], "not_before": info["not_before"],
-                   "not_after": info["not_after"], "ca": info["ca"], "self_signed": info["self_signed"],
-                   "eku": info["eku"], "qualified": info["qualified"], "sha256": info["sha256"],
-                   "sig_family": info["signature"]["family"], "sig_param": info["signature"]["param"],
-                   "sig_hash": info["signature"]["hash"], "exposure": exposure}))
+        findings.append(pqclib.certificate_finding(
+            info, source="tls", location=f"{target}#cert{index}",
+            detail=f"{role} : {info['subject']} ; expire le {info['not_after']}", extra={"exposure": exposure}))
     result["certificats"] = certs
     pq = [g for g in result["groupes_acceptés"] if g in PQ_GROUPS]
     classic = [g for g in result["groupes_acceptés"] if g not in PQ_GROUPS]

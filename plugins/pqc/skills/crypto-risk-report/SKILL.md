@@ -41,6 +41,10 @@ Les chemins `scripts/`, `data/` et `references/` sont relatifs à ce dossier. Py
 
    Sans registre, le rapport sort sans fiches par système. Sorties : `rapport.md` (tableaux calculés et passages « À rédiger »), `rapport.json` (tout le
    détail), `inventaire.cbom.json` (inventaire fusionné, annoté du niveau).
+   Dans `rapport.json` et dans le CBOM, les niveaux sont en anglais (`critical`, `high`, `medium`,
+   `low`, `ok`, `unknown`) ; `rapport.md` les affiche en français (critique, élevé, moyen, faible,
+   conforme, à qualifier). Une clé apparaît avec le début de son empreinte : deux lignes de même
+   empreinte sont la clé privée et la clé publique d'une même paire.
 5. **Lire [references/table-de-gravite.md](references/table-de-gravite.md)** avant de commenter : elle
    dit ce que chaque profil affirme, sur quelle source, avec quelle confiance, et comment réviser la
    table quand une source change.

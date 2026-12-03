@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
 RANK = {"ok": 0, "low": 1, "medium": 2, "unknown": 3, "high": 4, "critical": 5}
@@ -19,16 +20,48 @@ LABEL = {"critical": "critique", "high": "élevé", "medium": "moyen", "low": "f
          "ok": "conforme", "unknown": "à qualifier"}
 
 
-def index(path: str) -> dict:
-    with open(path, encoding="utf-8") as fh:
-        report = json.load(fh)
+FILE_SOURCES = ("config", "code", "pki")
+
+
+def load(path: str) -> dict:
+    try:
+        with open(path, encoding="utf-8") as fh:
+            report = json.load(fh)
+    except OSError as exc:
+        raise SystemExit(f"rapport illisible : {path} ({exc.strerror or exc})")
+    except ValueError as exc:
+        raise SystemExit(f"{path} n'est pas un fichier JSON valide ({exc})")
+    if not isinstance(report, dict) or "assets" not in report:
+        raise SystemExit(f"{path} n'est pas un rapport.json de crypto-risk-report (champ « assets » absent) ; "
+                         "passer la mesure par assess.py")
+    return report
+
+
+def common_root(report: dict) -> str:
+    """Dossier commun aux fichiers d'un rapport, pour comparer des chemins relatifs."""
+    paths = [o["location"].replace(os.sep, "/") for a in report["assets"]
+             if str(a.get("source", "")).split(":")[0] in FILE_SOURCES for o in a["occurrences"] if "/" in o["location"]]
+    if not paths:
+        return ""
+    root = os.path.commonpath([os.path.dirname(p) or "." for p in paths]) if len(paths) > 1 else os.path.dirname(paths[0])
+    return "" if root in (".", "") else root.rstrip("/") + "/"
+
+
+def index(report: dict, keep_paths: bool) -> dict:
     out = {}
+    root = "" if keep_paths else common_root(report)
     for asset in report["assets"]:
         name = asset["family"] + (f"-{asset['param']}" if asset.get("param") else "")
+        is_file = str(asset.get("source", "")).split(":")[0] in FILE_SOURCES
         for occ in asset["occurrences"]:
             # L'emplacement entier : le numéro de ligne vit dans un champ séparé, et `hôte:port`
-            # doit rester distinct d'un serveur à l'autre.
-            key = (name, asset["usage"], occ["location"])
+            # doit rester distinct d'un serveur à l'autre. Les chemins de fichiers sont rendus
+            # relatifs à leur dossier commun : `/etc/nginx` avant et une copie ailleurs après
+            # désignent alors les mêmes fichiers.
+            where = occ["location"].replace(os.sep, "/")
+            if is_file and root and where.startswith(root):
+                where = where[len(root):]
+            key = (name, asset["usage"], where)
             if RANK[asset["level"]] >= RANK.get(out.get(key, {}).get("level", "ok"), 0):
                 out[key] = {"level": asset["level"], "rules": [h["rule"] for h in asset["hits"]]}
     return out
@@ -42,8 +75,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("before")
     parser.add_argument("after")
+    parser.add_argument("--keep-paths", action="store_true",
+                        help="comparer les chemins de fichiers tels quels, sans les rendre relatifs à leur dossier commun")
     args = parser.parse_args(argv)
-    before, after = index(args.before), index(args.after)
+    before, after = index(load(args.before), args.keep_paths), index(load(args.after), args.keep_paths)
     result = {"corrigé": [], "amélioré": [], "inchangé": [], "aggravé": [], "apparu": []}
     for key, b in before.items():
         a = after.get(key)

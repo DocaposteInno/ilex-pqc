@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 import socket
+import shutil
 import struct
 import subprocess
 import sys
@@ -32,12 +33,13 @@ def run(skill, script, *args):
     return proc.returncode, proc.stdout, proc.stderr
 
 
-def names(cbom_path):
-    with open(cbom_path, encoding="utf-8") as fh:
-        return [c["name"] for c in json.load(fh)["components"]]
-
-
 pqclib = load("crypto-risk-report", "pqclib")
+
+
+def names(cbom_path):
+    """Noms d'actifs des constats d'un CBOM (les composants de liaison sont exclus)."""
+    with open(cbom_path, encoding="utf-8") as fh:
+        return pqclib.asset_names(json.load(fh))
 
 
 class SharedCopies(unittest.TestCase):
@@ -200,7 +202,7 @@ class ScanPki(unittest.TestCase):
             code, stdout, stderr = run("crypto-inventory-pki", "scan_pki.py", FIXTURES, "--out", out)
             self.assertEqual(code, 0, stderr)
             summary = json.loads(stdout)
-            self.assertEqual(summary["certificats"], 7)
+            self.assertEqual((summary["certificats_distincts"], summary["exemplaires_de_certificats"]), (7, 7))
             for name in ("RSA-2048", "EC-P-256", "EC-P-384", "EdDSA-Ed25519", "ML-DSA-65", "SLH-DSA-SHA2-128s", "RSA-4096", "RSA-3072"):
                 self.assertIn(name, summary["par_famille"])
 
@@ -233,7 +235,7 @@ class ScanPcap(unittest.TestCase):
     def test_sessions(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = os.path.join(tmp, "trafic.cbom.json")
-            code, stdout, stderr = run("crypto-audit-host", "scan_pcap.py", os.path.join(FIXTURES, "sessions.pcap"), "--out", out)
+            code, stdout, stderr = run("crypto-audit-host", "scan_pcap.py", os.path.join(SKILLS, "crypto-audit-host", "assets", "exemple.pcap"), "--out", out)
             self.assertEqual(code, 0, stderr)
             summary = json.loads(stdout)
             self.assertEqual((summary["sessions_lues"], summary["sessions_sans_post_quantique"]), (8, 5))
@@ -524,6 +526,9 @@ class Recette011(unittest.TestCase):
         self.write("repo/conf/leaked.key", "-----BEGIN RSA PRIVATE KEY-----\nAAAA\n-----END RSA PRIVATE KEY-----\n")
         self.write("repo/conf/store.p12", "binaire")
         self.write("repo/src/c.py", "c = Cipher(algorithms.AES(k), modes.ECB())\n")
+        self.write("repo/src/C.java", 'Cipher c = Cipher.getInstance("AES/ECB/PKCS5Padding");\n')
+        self.write("repo/src/jwt.js", "const refused = ['RS256', 'none'];\njwt.sign(p, k, { algorithm: 'HS256' });\n"
+                                      "verify(t, k, { algorithms: ['ES384'] });\n")
         code, stdout, stderr = run("crypto-inventory-code", "scan_code.py", os.path.join(self.tmp, "repo"),
                                    "--out", os.path.join(self.tmp, "o.json"))
         self.assertEqual(code, 0, stderr)
@@ -531,7 +536,14 @@ class Recette011(unittest.TestCase):
         self.assertEqual(summary["fichiers_de_clés_et_certificats"]["exemples"], ["conf/leaked.key", "conf/store.p12"])
         hints = {(h["location"], h["hint"].split(" :")[0]) for h in summary["indices"]}
         self.assertIn(("conf/leaked.key", "Clé privée dans le dépôt"), hints)
-        self.assertIn(("src/c.py", "Mode ECB"), hints)
+        self.assertTrue(any(h["location"] == "src/jwt.js" and "liste de refus" in h["hint"] for h in summary["indices"]))
+        found = names(os.path.join(self.tmp, "o.json"))
+        for name in ("ECB", "AES-ECB", "SHA-256", "ECDSA-P-384"):  # mode ECB, JWT HMAC, JWT hors liste de refus
+            self.assertIn(name, found)
+        with open(os.path.join(self.tmp, "o.json"), encoding="utf-8") as fh:
+            places = [(o["location"], o.get("line")) for c in json.load(fh)["components"]
+                      for o in c.get("evidence", {}).get("occurrences", [])]
+        self.assertNotIn(("src/jwt.js", 1), places)  # RS256 n'est cité que dans la liste de refus
         code, stdout, stderr = run("crypto-inventory-code", "scan_code.py", os.path.join(self.tmp, "repo", "src", "c.py"),
                                    "--out", os.path.join(self.tmp, "o2.json"))
         self.assertEqual((code, json.loads(stdout)["fichiers_lus"]), (0, 1), stderr)
@@ -629,6 +641,126 @@ class Recette011(unittest.TestCase):
         self.assertEqual((code, result["code_de_retour"]), (0, 0))
         self.assertEqual([x["où"] for x in result["corrigé"]], ["srv:443"])
         self.assertEqual([x["où"] for x in result["inchangé"]], ["srv:4443"])
+
+
+class Format(unittest.TestCase):
+    """Structure CycloneDX 1.7 : clés, certificats et leurs liens."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = self._tmp.name
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def scan(self, target, *args):
+        out = os.path.join(self.tmp, "pki.cbom.json")
+        code, stdout, stderr = run("crypto-inventory-pki", "scan_pki.py", target, "--out", out, *args)
+        self.assertEqual(code, 0, stderr)
+        with open(out, encoding="utf-8") as fh:
+            return json.loads(stdout), json.load(fh), out
+
+    def test_certificate_links_to_key_and_signature(self):
+        _, bom, _ = self.scan(os.path.join(FIXTURES, "rsa2048.pem"))
+        by_ref = {c["bom-ref"]: c for c in bom["components"]}
+        cert = next(c for c in bom["components"] if c["cryptoProperties"]["assetType"] == "certificate")
+        props = cert["cryptoProperties"]["certificateProperties"]
+        self.assertEqual(cert["description"], "RSA-2048")
+        self.assertTrue(cert["name"].startswith("CN="))
+        self.assertEqual(props["fingerprint"]["alg"], "SHA-256")
+        related = {r["type"]: by_ref[r["ref"]] for r in props["relatedCryptographicAssets"]}
+        key = related["publicKey"]["cryptoProperties"]["relatedCryptoMaterialProperties"]
+        self.assertEqual((key["type"], key["size"]), ("public-key", 2048))
+        self.assertEqual(related["algorithm"]["cryptoProperties"]["algorithmProperties"]["algorithmFamily"], "RSASSA-PKCS1")
+        # Les composants de liaison ne sont pas des constats : le rapport ne compte que le certificat.
+        code, stdout, stderr = run("crypto-risk-report", "assess.py", os.path.join(self.tmp, "pki.cbom.json"),
+                                   "--out-dir", os.path.join(self.tmp, "r"))
+        self.assertEqual((code, json.loads(stdout)["actifs"]), (0, 1), stderr)
+        with open(os.path.join(self.tmp, "r", "inventaire.cbom.json"), encoding="utf-8") as fh:
+            levels = [p["value"] for c in json.load(fh)["components"] for p in c["properties"] if p["name"] == "ilex:pqc:level"]
+        self.assertEqual(len(levels), 1)
+
+    def test_ed25519_public_key_derivation(self):
+        # RFC 8032, section 7.1, vecteur de test 1.
+        seed = bytes.fromhex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
+        self.assertEqual(pqclib.ed25519_public(seed).hex(), "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a")
+
+    @unittest.skipUnless(shutil.which("openssl") and shutil.which("ssh-keygen"), "openssl et ssh-keygen requis")
+    def test_keys_are_identified_by_their_public_part(self):
+        d = os.path.join(self.tmp, "pki")
+        os.makedirs(d)
+
+        def openssl(*args, **env):
+            subprocess.run(["openssl", *args], check=True, capture_output=True, cwd=d, env=dict(os.environ, **env))
+
+        openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", "a.key", "-out", "a.crt", "-subj", "/CN=a", "-days", "30")
+        openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", "b.key", "-out", "b.crt", "-subj", "/CN=b", "-days", "30")
+        openssl("req", "-x509", "-newkey", "ed25519", "-nodes", "-keyout", "e.key", "-out", "e.crt", "-subj", "/CN=e", "-days", "30")
+        openssl("pkey", "-in", "a.key", "-pubout", "-out", "a.pub.pem")
+        openssl("pkcs12", "-export", "-inkey", "b.key", "-in", "b.crt", "-out", "b.p12", "-passout", "env:PW", PW="secret")
+        with open(os.path.join(d, "a.ssh.pub"), "wb") as fh:
+            fh.write(subprocess.run(["ssh-keygen", "-y", "-f", os.path.join(d, "a.key")], check=True, capture_output=True).stdout)
+        os.remove(os.path.join(d, "b.crt"))
+        summary, bom, _ = self.scan(d)
+        # Deux clés RSA 2048 distinctes restent deux clés ; a.key, a.pub.pem et a.ssh.pub n'en font qu'une.
+        self.assertEqual((summary["clés_distinctes"], summary["exemplaires_de_clés"]), (3, 5))
+        self.assertEqual(summary["certificats_dont_la_clé_privée_est_présente"], ["a.crt#1", "e.crt#1"])
+        self.assertEqual(summary["clés_privées_sans_certificat"], ["b.key#1"])
+        public = [c for c in bom["components"] if c["cryptoProperties"]["assetType"] == "related-crypto-material"
+                  and c["cryptoProperties"]["relatedCryptoMaterialProperties"]["type"] == "public-key"
+                  and c.get("evidence")]
+        self.assertEqual(sorted(o["location"] for o in public[0]["evidence"]["occurrences"]), ["a.pub.pem#1", "a.ssh.pub#1"])
+        self.assertTrue(any("--p12-password-env" in n["note"] for n in summary["non_lus"]))
+        os.environ["PQC_TEST_PW"] = "secret"
+        try:
+            summary, _, _ = self.scan(d, "--p12-password-env", "PQC_TEST_PW")
+        finally:
+            del os.environ["PQC_TEST_PW"]
+        self.assertEqual(summary["certificats_distincts"], 3)
+        self.assertEqual(summary["clés_privées_sans_certificat"], [])
+
+    def test_pss_signature_hash_and_expiry(self):
+        summary, _, _ = self.scan(FIXTURES)
+        self.assertEqual(summary["certificats_échus"], [])
+        self.assertNotIn("RSA-PSS", summary["signatures_des_certificats_distincts"])
+
+
+class ProbeDetails(unittest.TestCase):
+    def test_ssh_sha1_is_kept(self):
+        probe = load("crypto-audit-host", "probe_ssh")
+        data = {"kex_algorithms": ["mlkem768x25519-sha256", "diffie-hellman-group14-sha1"],
+                "server_host_key_algorithms": ["ssh-rsa", "rsa-sha2-512", "ssh-ed25519"],
+                "cipher_s2c": ["aes256-gcm@openssh.com"], "mac_s2c": ["hmac-sha2-256"]}
+        found = probe.findings_for("h:22", data, "internal")
+        sha1 = [f["detail"] for f in found if f["family"] == "HASH" and f["param"] == "SHA-1"]
+        self.assertEqual(len(sha1), 2)
+        self.assertTrue(any("ssh-rsa" in d for d in sha1) and any("group14-sha1" in d for d in sha1))
+
+    def test_tls_error_is_a_sentence(self):
+        probe = load("crypto-audit-host", "probe_tls")
+        raw = "40E7A5C3:error:0A00010B:SSL routines:tls_validate_record_header:wrong version number:../ssl/record.c:1\n"
+        self.assertIn("ne parle pas TLS", probe.openssl_error(raw))
+        self.assertEqual(probe.openssl_error("connect:errno=111\nConnection refused"), "connexion refusée (aucun service sur ce port)")
+        self.assertNotIn("\n", probe.openssl_error("80:error:0A000126:SSL routines::unexpected eof while reading:x.c:1\n"))
+
+    def test_compare_ignores_the_scan_root(self):
+        def report(root):
+            return {"assets": [{"family": "ECDH", "param": "P-256", "usage": "key-exchange", "source": "config", "level": "high",
+                                "hits": [{"rule": "r"}], "occurrences": [{"location": f"{root}/nginx.conf", "line": 3},
+                                                                         {"location": f"{root}/conf.d/a.conf", "line": 1}]}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = []
+            for name, root in (("b.json", "/etc/nginx"), ("a.json", "rem/copie")):
+                paths.append(os.path.join(tmp, name))
+                with open(paths[-1], "w", encoding="utf-8") as fh:
+                    json.dump(report(root), fh)
+            code, stdout, _ = run("crypto-remediate", "compare.py", *paths)
+            self.assertEqual((code, json.loads(stdout)["bilan"]["inchangé"]), (0, 2))
+            code, stdout, _ = run("crypto-remediate", "compare.py", *paths, "--keep-paths")
+            self.assertEqual((code, json.loads(stdout)["bilan"]["apparu"]), (1, 2))
+            code, _, stderr = run("crypto-remediate", "compare.py", paths[0], os.path.join(tmp, "absent.json"))
+            self.assertNotEqual(code, 0)
+            self.assertNotIn("Traceback", stderr)
 
 
 if __name__ == "__main__":

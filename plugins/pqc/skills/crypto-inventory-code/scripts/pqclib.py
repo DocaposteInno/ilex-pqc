@@ -161,7 +161,9 @@ SYMMETRIC = [
     (r"rc4|arcfour", "RC4", 128),
     (r"(?<![a-z0-9])des(?![a-z])", "DES", 56),
     (r"(?<![a-z])aes", "AES", None),
+    (r"(?<![a-z])ecb(?![a-z])", "ECB", None),
 ]
+_MODE = re.compile(r"(?<![a-z])(gcm|ccm|cbc|ctr|cfb|ofb|ecb)(?![a-z])")
 HASHES = [
     (r"md5", "MD5", 128),
     (r"sha-?1(?!\d)|sha160", "SHA-1", 160),
@@ -178,13 +180,39 @@ def _classify_symmetric(t: str):
         if m:
             size = next((int(g) for g in m.groups() if g), bits)
             label = f"{name}-{size}" if name == "AES" and size else name
-            return _asset("SYM", label, size, "symmetric")
+            mode = _MODE.search(t)
+            asset = _asset("SYM", label, size, "symmetric")
+            if mode:
+                asset["mode"] = mode.group(1)
+                if mode.group(1) == "ecb" and name != "ECB":
+                    # ECB change le diagnostic quelle que soit la taille : il fait partie du nom.
+                    asset["param"] = label + "-ECB"
+                    asset["note"] = "mode ECB : chaque bloc est chiffré à l'identique"
+            return asset
     for pattern, name, bits in HASHES:
         m = re.search(pattern, t)
         if m:
             size = next((int(g) for g in m.groups() if g), bits)
             label = f"{name}-{size}" if name in ("SHA", "SHA3") else name
             return _asset("HASH", label, size, "hash")
+    return None
+
+
+_SSH_SHA1 = re.compile(r"ssh-(rsa|dss)(-cert-v\d+@openssh\.com)?")
+
+
+def weak_hash(token: str):
+    """Hachage cassé porté par un nom d'algorithme asymétrique, ou None.
+
+    « SHA1withRSA », « diffie-hellman-group14-sha1 » ou « ssh-rsa » (signature SHA-1 par
+    définition) donnent SHA-1 ; « rsa-sha2-512 » ne donne rien. Sert à ne pas perdre le
+    hachage quand l'asymétrique l'emporte dans le classement du nom.
+    """
+    t = token.strip().strip("\"'`").lower().replace("_", "-")
+    if "md5" in t:
+        return _asset("HASH", "MD5", 128, "hash")
+    if re.search(r"sha-?1(?!\d)", t) or _SSH_SHA1.fullmatch(t):
+        return _asset("HASH", "SHA-1", 160, "hash")
     return None
 
 
@@ -202,8 +230,9 @@ def compile_rules(rules: list) -> list:
     for rule in rules:
         rule = dict(rule)
         rule["re"] = re.compile(rule["re"], rule.get("flags", 0))
-        if rule.get("near"):
-            rule["near"] = re.compile(rule["near"])
+        for key in ("near", "unless"):
+            if rule.get(key):
+                rule[key] = re.compile(rule[key])
         out.append(rule)
     return out
 
@@ -216,6 +245,8 @@ def scan_text(text: str, rules: list, *, source: str, location: str, context: st
     groupe `list` (valeur d'une directive, découpée). `near` cherche une taille ou une courbe
     dans les lignes voisines. `strict` classe UNKNOWN un nom non reconnu au lieu de l'ignorer.
     `symmetric` ne retient d'un nom que son chiffrement symétrique (suites TLS 1.2).
+    `unless` est un motif qui, s'il est présent sur la ligne, transforme le constat en indice :
+    un algorithme cité dans une liste de refus n'est pas un usage.
 
     Dans une liste, un nom précédé de `-` ou `!` est un retrait : il n'est pas inventorié.
     Avec `removal_prefix` (OpenSSH), un `-` en tête retire toute la liste des valeurs par
@@ -232,6 +263,11 @@ def scan_text(text: str, rules: list, *, source: str, location: str, context: st
                 if rule.get("hint"):
                     hints.append({"location": location, "line": no, "hint": rule["hint"],
                                   "detail": line.strip()[:160]})
+                    continue
+                if rule.get("unless") and rule["unless"].search(line):
+                    hints.append({"location": location, "line": no, "detail": line.strip()[:160],
+                                  "hint": f"« {m.group(0).strip()[:40]} » semble cité dans une liste de refus ou "
+                                          "d'exclusion : non compté comme un usage, à relire."})
                     continue
                 groups = m.groupdict()
                 if groups.get("list"):
@@ -271,6 +307,10 @@ def scan_text(text: str, rules: list, *, source: str, location: str, context: st
                         asset, source=source, location=location, line=no, usage=rule.get("usage"),
                         kind=rule.get("kind", "algorithm"), context=context,
                         detail=line.strip()[:160], rule=rule["id"]))
+                    digest = weak_hash(tok) if asset["family"] not in ("SYM", "HASH", "UNKNOWN") else None
+                    if digest:
+                        findings.append(finding(digest, source=source, location=location, line=no, context=context,
+                                                detail=line.strip()[:160], rule=rule["id"]))
     return findings, hints
 
 
@@ -284,7 +324,8 @@ def _apply_near(asset: dict, match):
         if asset["family"] in ("RSA", "DSA", "DH"):
             asset["bits"], asset["param"] = int(cap), cap
         elif asset["family"] == "SYM" and asset["bits"] is None and int(cap) in (128, 192, 256):
-            asset["bits"], asset["param"] = int(cap), f"{asset['param']}-{cap}"
+            base, ecb = (asset["param"][:-4], "-ECB") if asset["param"].endswith("-ECB") else (asset["param"], "")
+            asset["bits"], asset["param"] = int(cap), f"{base}-{cap}{ecb}"
         return
     other = classify(cap)
     if other and other.get("param"):
@@ -419,6 +460,23 @@ def _name(data, vs, ve):
     return ", ".join(parts)
 
 
+HASH_OIDS = {"1.3.14.3.2.26": "SHA-1", "2.16.840.1.101.3.4.2.1": "SHA-256",
+             "2.16.840.1.101.3.4.2.2": "SHA-384", "2.16.840.1.101.3.4.2.3": "SHA-512"}
+
+
+def _pss_hash(data, vs, ve):
+    """Hachage d'une signature RSASSA-PSS, lu dans ses paramètres (SHA-1 si absent, RFC 4055)."""
+    kids = der_children(data, vs, ve)
+    if len(kids) < 2 or kids[1][0] != 0x30:
+        return None
+    for tag, ps, _pe in der_children(data, kids[1][1], kids[1][2]):
+        if tag == 0xA0:
+            _, hs, he = der_read(data, ps)
+            oid, _ = _algorithm(data, hs, he)
+            return HASH_OIDS.get(oid)
+    return "SHA-1"
+
+
 def _algorithm(data, vs, ve):
     """AlgorithmIdentifier -> (oid, curve_oid|None)."""
     kids = der_children(data, vs, ve)
@@ -429,6 +487,48 @@ def _algorithm(data, vs, ve):
     if len(kids) > 1 and kids[1][0] == 0x06:
         curve = der_oid(data[kids[1][1]:kids[1][2]])
     return oid, curve
+
+
+def key_id(material: bytes) -> str:
+    """Identifiant d'une clé : SHA-256 de sa partie publique (module RSA, point, clé brute).
+
+    Le même identifiant sort d'un certificat, d'un fichier PEM, d'une clé SSH ou d'un JWK :
+    il relie une clé privée, sa clé publique et les certificats qui la portent.
+    """
+    return hashlib.sha256(material).hexdigest()
+
+
+def ed25519_public(seed: bytes) -> bytes:
+    """Clé publique Ed25519 d'une graine privée (RFC 8032). Sert seulement à calculer `key_id` :
+    un PKCS#8 Ed25519 ne contient pas sa clé publique. La graine n'est ni écrite ni conservée."""
+    p = 2**255 - 19
+    d = -121665 * pow(121666, p - 2, p) % p
+
+    def add(a, b):
+        x1, y1, z1, t1 = a
+        x2, y2, z2, t2 = b
+        e, f = (y1 - x1) * (y2 - x2) % p, (y1 + x1) * (y2 + x2) % p
+        g, h = 2 * t1 * t2 * d % p, 2 * z1 * z2 % p
+        return (f - e) * (h - g) % p, (h + g) * (f + e) % p, (h - g) * (h + g) % p, (f - e) * (f + e) % p
+
+    by = 4 * pow(5, p - 2, p) % p
+    x2 = (by * by - 1) * pow(d * by * by + 1, p - 2, p) % p
+    bx = pow(x2, (p + 3) // 8, p)
+    if (bx * bx - x2) % p:
+        bx = bx * pow(2, (p - 1) // 4, p) % p
+    if bx & 1:
+        bx = p - bx
+    scalar = int.from_bytes(hashlib.sha512(seed).digest()[:32], "little")
+    scalar = (scalar & ((1 << 254) - 8)) | (1 << 254)
+    acc, point = (0, 1, 1, 0), (bx, by, 1, bx * by % p)
+    while scalar:
+        if scalar & 1:
+            acc = add(acc, point)
+        point = add(point, point)
+        scalar >>= 1
+    zinv = pow(acc[2], p - 2, p)
+    x, y = acc[0] * zinv % p, acc[1] * zinv % p
+    return (y | ((x & 1) << 255)).to_bytes(32, "little")
 
 
 def key_from_spki(data, vs, ve):
@@ -443,6 +543,7 @@ def _key_asset(oid, curve_oid, data=None, bitstring=None):
         return _asset("UNKNOWN", f"oid:{oid}")
     family, param, _ = OIDS[oid]
     bits = None
+    ident = key_id(data[bitstring[1] + 1:bitstring[2]]) if bitstring is not None and bitstring[0] == 0x03 else None
     if family == "EC":
         param = CURVE_OIDS.get(curve_oid, f"oid:{curve_oid}" if curve_oid else None)
         bits = CURVES[param][0] if param in CURVES else None
@@ -453,6 +554,7 @@ def _key_asset(oid, curve_oid, data=None, bitstring=None):
             raw = data[mod[1]:mod[2]].lstrip(b"\x00")
             bits = len(raw) * 8 - (8 - raw[0].bit_length()) if raw else None
             param = str(bits) if bits else None
+            ident = key_id(raw) if raw else ident
         except (DerError, IndexError):
             pass
     elif family in ("DSA", "DH") and data is not None:
@@ -461,7 +563,10 @@ def _key_asset(oid, curve_oid, data=None, bitstring=None):
         bits = 255
     elif param in ("Ed448", "Curve448"):
         bits = 448
-    return _asset(family, param, bits)
+    asset = _asset(family, param, bits)
+    if ident:
+        asset["key_id"] = ident
+    return asset
 
 
 def parse_certificate(der: bytes) -> dict:
@@ -480,6 +585,11 @@ def parse_certificate(der: bytes) -> dict:
     times = der_children(der, validity[1], validity[2])
     sig_oid, _ = _algorithm(der, top[1][1], top[1][2])
     sig_family, sig_param, sig_hash = OIDS.get(sig_oid, ("UNKNOWN", f"oid:{sig_oid}", None))
+    if sig_param == "PSS":
+        try:
+            sig_hash = _pss_hash(der, top[1][1], top[1][2])
+        except (DerError, IndexError):
+            sig_hash = None
     info = {
         "subject": _name(der, subject[1], subject[2]),
         "issuer": _name(der, issuer[1], issuer[2]),
@@ -523,12 +633,19 @@ def parse_private_key_type(der: bytes):
     if len(kids) >= 3 and kids[1][0] == 0x30:
         oid, curve_oid = _algorithm(der, kids[1][1], kids[1][2])
         asset = _key_asset(oid, curve_oid)
-        if asset["family"] == "RSA" and kids[2][0] == 0x04:
+        if asset["family"] in ("RSA", "EC") and kids[2][0] == 0x04:
             try:
-                inner = traditional_private_key_type("RSA", der[kids[2][1]:kids[2][2]])
-                asset["param"], asset["bits"] = inner["param"], inner["bits"]
+                inner = traditional_private_key_type(asset["family"], der[kids[2][1]:kids[2][2]])
+                if asset["family"] == "RSA":
+                    asset["param"], asset["bits"] = inner["param"], inner["bits"]
+                if inner.get("key_id"):
+                    asset["key_id"] = inner["key_id"]
             except (DerError, IndexError):
                 pass
+        elif asset["param"] == "Ed25519" and kids[2][0] == 0x04:
+            seed = der[kids[2][1]:kids[2][2]]
+            if len(seed) == 34 and seed[:2] == b"\x04\x20":
+                asset["key_id"] = key_id(ed25519_public(seed[2:]))
         return asset
     raise DerError("pas un PKCS#8 clair")
 
@@ -555,6 +672,14 @@ def ssh_public_blob(blob: bytes) -> dict:
         if modulus:
             asset["bits"] = len(modulus) * 8 - (8 - modulus[0].bit_length())
             asset["param"] = str(asset["bits"])
+            asset["key_id"] = key_id(modulus)
+    elif kind.startswith("ecdsa-sha2-"):
+        _, pos = _ssh_string(blob, pos)
+        point, _ = _ssh_string(blob, pos)
+        asset["key_id"] = key_id(point)
+    elif kind in ("ssh-ed25519", "ssh-ed448"):
+        public, _ = _ssh_string(blob, pos)
+        asset["key_id"] = key_id(public)
     return asset
 
 
@@ -578,14 +703,21 @@ def traditional_private_key_type(label: str, der: bytes) -> dict:
     if label.startswith("RSA") and len(kids) > 1:
         raw = der[kids[1][1]:kids[1][2]].lstrip(b"\x00")
         bits = len(raw) * 8 - (8 - raw[0].bit_length()) if raw else None
-        return _asset("RSA", str(bits) if bits else None, bits)
+        asset = _asset("RSA", str(bits) if bits else None, bits)
+        if raw:
+            asset["key_id"] = key_id(raw)  # le module est public
+        return asset
     if label.startswith("EC"):
+        asset = _asset("EC")
         for tag, s_, e_ in kids:
             if tag == 0xA0:
                 _, os_, oe = der_read(der, s_)
                 name = CURVE_OIDS.get(der_oid(der[os_:oe]))
-                return _asset("EC", name, CURVES[name][0] if name in CURVES else None)
-        return _asset("EC")
+                asset = dict(asset, param=name, bits=CURVES[name][0] if name in CURVES else None)
+            elif tag == 0xA1:  # point public, facultatif
+                _, bs, be = der_read(der, s_)
+                asset["key_id"] = key_id(der[bs + 1:be])
+        return asset
     if label.startswith("DSA") and len(kids) > 1:
         raw = der[kids[1][1]:kids[1][2]].lstrip(b"\x00")
         bits = len(raw) * 8 - (8 - raw[0].bit_length()) if raw else None
@@ -617,6 +749,24 @@ def pem_blocks(data: bytes):
 
 PRIMITIVE = {"signature": "signature", "key-exchange": "key-agree", "encryption": "pke",
              "symmetric": "block-cipher", "hash": "hash"}
+CLASSICAL = {"RSA", "EC", "ECDSA", "ECDH", "EdDSA", "DH", "DSA", "PAIRING"}
+KEY_KINDS = ("key", "hsm-key")
+# Valeurs des énumérations CycloneDX 1.7 (cryptography-defs) pour ce que le plugin sait nommer.
+FAMILY_ENUM = {"ECDH": "ECDH", "ECDSA": "ECDSA", "EdDSA": "EdDSA", "DSA": "DSA", "DH": "FFDH",
+               "ML-KEM": "ML-KEM", "ML-DSA": "ML-DSA", "SLH-DSA": "SLH-DSA"}
+SYM_ENUM = [("AES", "AES"), ("3DES", "3DES"), ("DES", "DES"), ("RC4", "RC4"), ("ChaCha20", "ChaCha20"),
+            ("MD5", "MD5"), ("SHA-1", "SHA-1"), ("SHA3", "SHA-3"), ("SHA-", "SHA-2")]
+CURVE_ENUM = {"P-192": "nist/P-192", "P-224": "nist/P-224", "P-256": "nist/P-256", "P-384": "nist/P-384",
+              "P-521": "nist/P-521", "secp256k1": "secg/secp256k1", "SM2": "oscaa/SM2",
+              "brainpoolP256r1": "brainpool/brainpoolP256r1", "brainpoolP384r1": "brainpool/brainpoolP384r1",
+              "brainpoolP512r1": "brainpool/brainpoolP512r1", "Curve25519": "other/Curve25519",
+              "Curve448": "other/Curve448", "Ed25519": "other/Ed25519", "Ed448": "other/Ed448"}
+QUANTUM_LEVEL = {("ML-KEM", "512"): 1, ("ML-KEM", "768"): 3, ("ML-KEM", "1024"): 5,
+                 ("ML-DSA", "44"): 2, ("ML-DSA", "65"): 3, ("ML-DSA", "87"): 5}
+PROPERTIES = ("family", "param", "bits", "usage", "kind", "source", "context", "note", "mode",
+              "key_id", "key_type", "not_before", "not_after", "subject", "issuer", "serial", "ca",
+              "self_signed", "eku", "qualified", "sha256", "sig_family", "sig_param", "sig_hash",
+              "exposure", "level")
 
 
 def finding(asset: dict, *, source: str, location: str, line=None, usage=None, kind="algorithm",
@@ -628,9 +778,23 @@ def finding(asset: dict, *, source: str, location: str, line=None, usage=None, k
         "location": location, "line": line, "context": context or "prod",
         "detail": detail, "rule": rule, "note": asset.get("note"),
     }
+    for key in ("mode", "key_id"):
+        if asset.get(key):
+            out[key] = asset[key]
     if extra:
         out.update(extra)
     return out
+
+
+def certificate_finding(info: dict, *, source: str, location: str, detail=None, extra=None) -> dict:
+    """Constat pour un certificat lu par parse_certificate : sa clé, sa signature, ses dates."""
+    fields = {k: info[k] for k in ("subject", "issuer", "serial", "not_before", "not_after", "ca",
+                                   "self_signed", "eku", "qualified", "sha256")}
+    fields.update(sig_family=info["signature"]["family"], sig_param=info["signature"]["param"],
+                  sig_hash=info["signature"]["hash"])
+    fields.update(extra or {})
+    return finding(info["key"], source=source, location=location, usage="certificate", kind="certificate",
+                   detail=detail or f"{info['subject'] or '(sans nom)'} ; expire le {info['not_after']}", extra=fields)
 
 
 def asset_name(f: dict) -> str:
@@ -640,31 +804,158 @@ def asset_name(f: dict) -> str:
     return f"{f['family']}-{param}" if param else f["family"]
 
 
+def signature_name(f: dict) -> str:
+    """Nom de l'algorithme qui a signé un certificat : « RSA-SHA-256 », « ML-DSA-65 »."""
+    return "-".join(str(x) for x in (f.get("sig_family"), f.get("sig_param"), f.get("sig_hash")) if x)
+
+
+def _algorithm_properties(family, param, usage, mode=None, family_enum=None) -> dict:
+    """Propriétés CycloneDX d'un algorithme, limitées à ce qui est connu avec certitude."""
+    primitive = PRIMITIVE.get(usage, "unknown")
+    if primitive == "unknown" and family in ("ECDSA", "EdDSA", "DSA", "ML-DSA", "SLH-DSA", "HASH-ML-DSA",
+                                             "HASH-SLH-DSA", "STATEFUL-HBS"):
+        primitive = "signature"
+    elif primitive == "unknown" and family in ("ECDH", "DH"):
+        primitive = "key-agree"
+    if family in ("ML-KEM", "HYBRID-KEM"):
+        primitive = "kem"
+    elif family == "SYM" and (mode in ("gcm", "ccm") or "chacha20" in str(param).lower()):
+        primitive = "ae"
+    elif family == "SYM" and str(param) == "RC4":
+        primitive = "stream-cipher"
+    out = {"primitive": primitive}
+    name = family_enum or FAMILY_ENUM.get(family) or next(
+        (enum for prefix, enum in SYM_ENUM if family in ("SYM", "HASH") and str(param).startswith(prefix)), None)
+    if name:
+        out["algorithmFamily"] = name
+    if param:
+        out["parameterSetIdentifier"] = str(param)
+    if family in ("EC", "ECDSA", "ECDH", "EdDSA") and param in CURVE_ENUM:
+        out["ellipticCurve"] = CURVE_ENUM[param]
+    if mode in ("cbc", "ecb", "ccm", "gcm", "cfb", "ofb", "ctr"):
+        out["mode"] = mode
+    if family in CLASSICAL:
+        out["nistQuantumSecurityLevel"] = 0
+    elif (family, str(param)) in QUANTUM_LEVEL:
+        out["nistQuantumSecurityLevel"] = QUANTUM_LEVEL[(family, str(param))]
+    return out
+
+
+def _ref(prefix: str, *parts) -> str:
+    return prefix + "-" + hashlib.sha256(repr(parts).encode()).hexdigest()[:16]
+
+
 def to_cbom(findings: list, *, tool: str, target: str) -> dict:
-    """Regroupe les constats par actif et rend un CBOM CycloneDX 1.7."""
+    """Regroupe les constats par actif et rend un CBOM CycloneDX 1.7.
+
+    - un algorithme ou un réglage de protocole : `assetType: algorithm` ;
+    - une clé (fichier, magasin, HSM) : `related-crypto-material`, identifiée par l'empreinte de
+      sa partie publique quand elle est lisible, par son emplacement sinon ;
+    - un certificat : `certificate`, nommé par son sujet, relié à sa clé publique et à
+      l'algorithme qui l'a signé par `relatedCryptographicAssets`.
+    Les composants créés seulement pour porter ces liens ont la propriété `ilex:pqc:derived` :
+    ce ne sont pas des constats, les outils du plugin les ignorent à la lecture.
+    """
+    today = dt.date.today().isoformat()
     groups: dict = {}
     for f in findings:
-        key = (f["family"], f.get("param"), f["usage"], f["kind"], f["source"], f["context"],
-               f.get("sha256"))
+        if f["kind"] in KEY_KINDS and f.get("key_id"):
+            # Une clé identifiée est un seul actif, qu'elle soit vue en PEM, en SSH ou dans un JWKS.
+            key = ("key", f["key_id"], f.get("key_type"), f["kind"], f["context"])
+        else:
+            ident = f["location"] if f["kind"] in KEY_KINDS else f.get("sha256")
+            key = (f["family"], f.get("param"), f["usage"], f["kind"], f["source"], f["context"],
+                   ident, f.get("key_type"))
         groups.setdefault(key, []).append(f)
+    ordered = sorted(groups.items(), key=lambda kv: [str(x) for x in kv[0]])
+    public_keys = {items[0]["key_id"]: _ref("crypto", key) for key, items in ordered
+                   if items[0]["kind"] in KEY_KINDS and items[0].get("key_id") and items[0].get("key_type") != "private"}
+    derived: dict = {}
+
+    def algorithm_ref(family, param, usage, name, family_enum=None):
+        ref = _ref("alg", name)
+        derived.setdefault(ref, {
+            "type": "cryptographic-asset", "bom-ref": ref, "name": name,
+            "cryptoProperties": {"assetType": "algorithm", "algorithmProperties": _algorithm_properties(
+                family, param, usage, family_enum=family_enum)},
+            "properties": [{"name": PROP + "derived", "value": "true"}]})
+        return ref
+
+    def public_key_ref(f):
+        if not f.get("key_id"):
+            return None
+        if f["key_id"] in public_keys:
+            return public_keys[f["key_id"]]
+        ref = _ref("key", f["key_id"])
+        material = {"type": "public-key", "id": f["key_id"],
+                    "fingerprint": {"alg": "SHA-256", "content": f["key_id"]},
+                    "relatedCryptographicAssets": [
+                        {"type": "algorithm", "ref": algorithm_ref(f["family"], f.get("param"), None, asset_name(f))}]}
+        if f.get("bits"):
+            material["size"] = int(f["bits"])
+        derived.setdefault(ref, {
+            "type": "cryptographic-asset", "bom-ref": ref, "name": asset_name(f),
+            "cryptoProperties": {"assetType": "related-crypto-material", "relatedCryptoMaterialProperties": material},
+            "properties": [{"name": PROP + "derived", "value": "true"}]})
+        return ref
+
     components = []
-    for key, items in sorted(groups.items(), key=lambda kv: [str(x) for x in kv[0]]):
+    for key, items in ordered:
         first = items[0]
-        ref = "crypto-" + hashlib.sha256(repr(key).encode()).hexdigest()[:16]
-        props = {k: first.get(k) for k in ("family", "param", "bits", "usage", "kind", "source",
-                                           "context", "note", "not_before", "not_after", "subject",
-                                           "issuer", "ca", "self_signed", "eku", "qualified",
-                                           "sig_family", "sig_param", "sig_hash", "exposure")}
-        crypto = {"assetType": "algorithm", "algorithmProperties": {
-            "primitive": PRIMITIVE.get(first["usage"], "unknown")}}
-        if first.get("param"):
-            crypto["algorithmProperties"]["parameterSetIdentifier"] = str(first["param"])
+        name = asset_name(first)
+        props = {k: first.get(k) for k in PROPERTIES}
+        if props["usage"] == "unknown":
+            props["usage"] = next((it["usage"] for it in items if it["usage"] != "unknown"), "unknown")
+        modes = {it.get("mode") for it in items}
+        mode = modes.pop() if len(modes) == 1 else None
+        props["mode"] = mode
         if first["kind"] == "certificate":
-            cert = {"subjectName": first.get("subject") or "", "issuerName": first.get("issuer") or ""}
-            for field, key in (("notValidBefore", "not_before"), ("notValidAfter", "not_after")):
-                if first.get(key):
-                    cert[field] = first[key] + "T00:00:00Z"
+            cert = {"subjectName": first.get("subject") or "", "issuerName": first.get("issuer") or "",
+                    "certificateFormat": "X.509"}
+            if first.get("serial"):
+                cert["serialNumber"] = first["serial"]
+            for field, prop in (("notValidBefore", "not_before"), ("notValidAfter", "not_after")):
+                if first.get(prop):
+                    cert[field] = first[prop] + "T00:00:00Z"
+            if first.get("sha256"):
+                cert["fingerprint"] = {"alg": "SHA-256", "content": first["sha256"]}
+            if first.get("not_after"):
+                cert["certificateState"] = [{"state": "deactivated" if first["not_after"] < today else "active"}]
+            related = []
+            ref = public_key_ref(first)
+            if ref:
+                related.append({"type": "publicKey", "ref": ref})
+            if first.get("sig_family"):
+                rsa = {"RSA": "RSASSA-PSS" if first.get("sig_param") == "PSS" else "RSASSA-PKCS1"}
+                related.append({"type": "algorithm", "ref": algorithm_ref(
+                    first["sig_family"], first.get("sig_param"), "signature", signature_name(first),
+                    rsa.get(first["sig_family"]))})
+            if related:
+                cert["relatedCryptographicAssets"] = related
             crypto = {"assetType": "certificate", "certificateProperties": cert}
+            title = first.get("subject") or name
+        elif first["kind"] in KEY_KINDS:
+            kinds = {"private": "private-key", "public": "public-key"}
+            material = {"type": kinds.get(first.get("key_type"), "key")}
+            if first.get("key_id"):
+                material["id"] = first["key_id"]
+                material["fingerprint"] = {"alg": "SHA-256", "content": first["key_id"]}
+            if first.get("bits"):
+                material["size"] = int(first["bits"])
+            if first["kind"] == "hsm-key":
+                material["securedBy"] = {"mechanism": "HSM"}
+            elif first.get("key_type") == "private":
+                material["securedBy"] = {"mechanism": "Software" if first.get("encrypted") else "None"}
+            related = [{"type": "algorithm", "ref": algorithm_ref(first["family"], first.get("param"), None, name)}]
+            if first.get("key_type") == "private" and first.get("key_id") in public_keys:
+                related.append({"type": "publicKey", "ref": public_keys[first["key_id"]]})
+            material["relatedCryptographicAssets"] = related
+            crypto = {"assetType": "related-crypto-material", "relatedCryptoMaterialProperties": material}
+            title = name
+        else:
+            crypto = {"assetType": "algorithm", "algorithmProperties": _algorithm_properties(
+                first["family"], first.get("param"), first["usage"], mode)}
+            title = name
         places: dict = {}
         for it in items:
             occ = places.setdefault((it["location"], it.get("line")), {"location": it["location"]})
@@ -673,14 +964,17 @@ def to_cbom(findings: list, *, tool: str, target: str) -> dict:
             ctx = " | ".join(x for x in (it.get("rule"), it.get("detail")) if x)
             if ctx and ctx not in occ.get("additionalContext", ""):
                 occ["additionalContext"] = " ; ".join(x for x in (occ.get("additionalContext"), ctx) if x)[:300]
-        occurrences = list(places.values())
-        components.append({
-            "type": "cryptographic-asset", "bom-ref": ref, "name": asset_name(first),
+        component = {
+            "type": "cryptographic-asset", "bom-ref": _ref("crypto", key), "name": title,
             "cryptoProperties": crypto,
-            "evidence": {"occurrences": occurrences},
+            "evidence": {"occurrences": list(places.values())},
             "properties": [{"name": PROP + k, "value": json.dumps(v) if isinstance(v, (list, bool))
                             else str(v)} for k, v in props.items() if v not in (None, "", [])],
-        })
+        }
+        if title != name:
+            component["description"] = name
+        components.append(component)
+    components.extend(derived[ref] for ref in sorted(derived))
     return {
         "bomFormat": "CycloneDX", "specVersion": "1.7",
         "serialNumber": "urn:uuid:" + str(uuid.uuid4()), "version": 1,
@@ -692,6 +986,16 @@ def to_cbom(findings: list, *, tool: str, target: str) -> dict:
         },
         "components": components,
     }
+
+
+def asset_names(bom: dict) -> list:
+    """Noms d'actifs (« RSA-2048 ») des constats d'un CBOM, composants dérivés exclus."""
+    out = []
+    for comp in bom.get("components", []):
+        props = {p["name"]: p.get("value") for p in comp.get("properties", [])}
+        if props.get(PROP + "derived") != "true" and PROP + "family" in props:
+            out.append(asset_name({"family": props[PROP + "family"], "param": props.get(PROP + "param")}))
+    return out
 
 
 def write_json(obj, path: str | None):

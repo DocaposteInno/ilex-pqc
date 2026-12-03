@@ -313,6 +313,10 @@ def main(argv=None):
             asset = kex or pqclib._asset("UNKNOWN", group)
             findings.append(pqclib.finding(asset, source="trafic", location=server, usage="key-exchange", kind="protocol",
                                            detail=f"{count} session(s) {version} observée(s) avec {group}", extra=extra))
+            digest = pqclib.weak_hash(group)
+            if digest:
+                findings.append(pqclib.finding(digest, source="trafic", location=server, kind="protocol",
+                                               detail=f"{count} session(s) {version} avec {group}", extra=extra))
         if suite:
             sym = pqclib._classify_symmetric(suite.lower().replace("_", "-"))
             if sym and sym["family"] == "SYM":
@@ -323,13 +327,8 @@ def main(argv=None):
             info = pqclib.parse_certificate(der)
         except (pqclib.DerError, IndexError):
             continue
-        findings.append(pqclib.finding(
-            info["key"], source="trafic", location=f"{server}#cert{index}", usage="certificate", kind="certificate",
-            detail=f"{info['subject']} ; expire le {info['not_after']}",
-            extra={"subject": info["subject"], "issuer": info["issuer"], "not_before": info["not_before"],
-                   "not_after": info["not_after"], "ca": info["ca"], "self_signed": info["self_signed"], "eku": info["eku"],
-                   "qualified": info["qualified"], "sha256": info["sha256"], "sig_family": info["signature"]["family"],
-                   "sig_param": info["signature"]["param"], "sig_hash": info["signature"]["hash"], "exposure": args.exposure}))
+        findings.append(pqclib.certificate_finding(info, source="trafic", location=f"{server}#cert{index}",
+                                                   extra={"exposure": args.exposure}))
     pqclib.write_json(pqclib.to_cbom(findings, tool="crypto-audit-host/scan_pcap", target=",".join(os.path.basename(c) for c in args.captures)), args.out)
     total = sum(r["sessions"] for r in rows)
     classical = sum(r["sessions"] for r in rows if not r["post_quantique"])

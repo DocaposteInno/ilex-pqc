@@ -20,6 +20,23 @@ Corrections issues d'une recette de la version 0.1.0 sur un banc d'essai.
   le code de retour est expliqué dans la sortie.
 - Remédiation : la référence précise que le groupe obtenu dépend d'abord de l'ordre du client (mesuré
   avec OpenSSL 3.5.7).
+- Format du CBOM, changement visible pour qui relit les fichiers : CycloneDX 1.7 natif, validé contre
+  le schéma officiel. Un certificat est nommé par son sujet et relié à sa clé publique et à
+  l'algorithme qui l'a signé ; une clé est un `related-crypto-material`. Les inventaires de la 0.1.0
+  restent lisibles par `assess.py`.
+- Identité des clés : une clé est identifiée par l'empreinte de sa partie publique. Deux clés de même
+  taille ne sont plus fondues, la même clé vue en PEM, en SSH et dans un JWKS n'en fait qu'une, et le
+  résumé relie chaque clé privée à son certificat (RSA, EC, Ed25519, OpenSSH).
+- Certificats et clés : hachage des signatures RSA-PSS lu, certificats échus listés, compteurs
+  « distincts » et « exemplaires » séparés, PKCS#12 lus avec `--p12-password-env` (certificats seuls).
+- Hachage cassé conservé quand un nom le porte (`SHA1withRSA`, `ssh-rsa`,
+  `diffie-hellman-group14-sha1`) ; mode ECB classé élevé (`socle-mode-ecb`) ; JWT HS256 relevé ; un
+  algorithme cité dans une liste de refus devient un indice.
+- Sondes : `probe_ssh.py` donne un verdict d'authentification et ne reste plus en attente sur un port
+  qui ne parle pas SSH ; `probe_tls.py` résume l'erreur OpenSSL en une phrase.
+- Comparaison : chemins comparés relativement à leur dossier commun (`--keep-paths` pour l'éviter).
+- Une capture d'exemple est livrée (`crypto-audit-host/assets/exemple.pcap`). Tests exécutés sous
+  Python 3.9 et 3.12.
 
 ## 0.1.0 (2026-12-03)
 

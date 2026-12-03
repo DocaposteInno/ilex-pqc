@@ -145,8 +145,13 @@ CARGO = [
 ]
 
 # Règles valables dans tout fichier texte.
+# Mots qui signalent une liste de refus : l'algorithme cité n'y est pas utilisé.
+REFUSAL = r"(?i)refus|reject|den(?:y|ied|ylist)|forbid|block(?:ed|list)|blacklist|disallow|not[_ -]?allowed|unsupported|insecure|banned|interdit|exclu"
+
 GENERIC = [
-    {"id": "jwt-alg", "re": r"['\"](?P<alg>RS256|RS384|RS512|PS256|PS384|PS512|ES256|ES384|ES512|ES256K|EdDSA)['\"]", "usage": SIG},
+    {"id": "jwt-alg", "re": r"['\"](?P<alg>RS256|RS384|RS512|PS256|PS384|PS512|ES256|ES384|ES512|ES256K|EdDSA)['\"]", "usage": SIG,
+     "unless": REFUSAL},
+    {"id": "jwt-hmac", "re": r"['\"](?P<alg>HS256|HS384|HS512)['\"]", "unless": REFUSAL},
     {"id": "xmldsig-uri", "re": r"xmldsig(?:-more)?#(?P<alg>(?:rsa|ecdsa|dsa)-sha\d+)", "usage": SIG},
     {"id": "jwk-kty", "re": r"\"kty\"\s*:\s*\"(?P<alg>RSA|EC|OKP)\"", "kind": "key", "map": {"okp": "EC"},
      "near": r"\"crv\"\s*:\s*\"([^\"]+)\""},
@@ -156,8 +161,8 @@ GENERIC = [
      "hint": "Clé privée dans le dépôt : lire son type avec crypto-inventory-pki, et signaler sa présence (elle ne devrait pas être versionnée)."},
     {"id": "pem-certificate", "re": r"-----BEGIN CERTIFICATE-----",
      "hint": "Certificat dans le dépôt : l'inventorier avec crypto-inventory-pki."},
-    {"id": "mode-ecb", "re": r"(?<![A-Za-z])(?:MODE_)?ECB(?![A-Za-z])",
-     "hint": "Mode ECB : chiffre chaque bloc à l'identique et laisse voir la structure des données. À remplacer par un mode authentifié (GCM), quelle que soit la taille de clé."},
+    # Mode ECB nommé seul (`modes.ECB()`, `AES.MODE_ECB`) ; « AES/ECB/… » est déjà lu avec son chiffrement.
+    {"id": "mode-ecb", "re": r"(?<![A-Za-z/])(?:MODE_)?(?P<alg>ECB)(?![A-Za-z/])"},
 ]
 
 BY_EXTENSION = {

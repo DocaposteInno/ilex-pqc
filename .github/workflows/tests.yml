@@ -21,3 +21,4 @@ jobs:
           version: 0.12.24
           enable-cache: false
       - run: uv run --python 3.12 python -m unittest discover -s tests
+      - run: uv run --python 3.9 python -m unittest discover -s tests
