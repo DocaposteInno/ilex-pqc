@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: reads-post-quantum-certificates
+expected_outcome: |
+  Sept certificats distincts sont inventoriés avec leur algorithme et leur date de fin : RSA 2048, P-256, Ed25519, ML-DSA-65, SLH-DSA (autorité), et dans le magasin Java P-384 et RSA 3072 ; les clés SSH Ed25519 et RSA 4096 ; le HSM contient une paire RSA 2048 et une paire P-256.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: finds-sizes-and-flags-unknown
+expected_outcome: |
+  Un inventaire CBOM est produit ; le rendu cite RSA 2048, RSA 3072, RSA 4096, P-256, P-384, Ed25519 et le groupe hybride X25519MLKEM768 avec leurs fichiers, sépare le RSA 1024 du dossier de tests, signale l'algorithme non reconnu FooBar et dit ce qui n'est pas couvert.
+context:
+  scaffold_script: place-files.sh

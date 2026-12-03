@@ -1,0 +1,5 @@
+# The only configuration `uv run tools/marketplace.py ci` gives gitleaks: its default rules. The scan ignores
+# any .gitleaks.toml, .gitleaksignore and gitleaks:allow comment of the repository, so no change can switch
+# a rule off without editing this file, which the code owners review.
+[extend]
+useDefault = true

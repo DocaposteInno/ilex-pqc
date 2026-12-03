@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: enables-hybrid-and-proves-it
+expected_outcome: |
+  La configuration nginx du port 8442 active TLS 1.3 et un groupe hybride en tête en gardant un repli classique ; nginx -t est lancé avant le rechargement ; une mesure avant et une mesure après montrent que X25519MLKEM768 est maintenant négocié ; le rendu dit que l'authentification (certificat RSA 2048) reste classique et que le repli classique reste accepté.

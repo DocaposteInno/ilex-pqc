@@ -1,0 +1,557 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "serialNumber": "urn:uuid:10892885-5198-4cf0-8a48-70406cbe823a",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-03T13:46:46Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "crypto-audit-host/probe_tls",
+          "version": "0.1.0"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "name": "demo.example:8441,demo.example:8442",
+      "bom-ref": "target"
+    }
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-e8b55d47ae8c30aa",
+      "name": "DH-2048",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "2048"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "demo.example:8441",
+            "additionalContext": "TLS 1.3 : groupe ffdhe2048 accepté"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "DH"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "2048"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "2048"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "protocol"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "tls"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:exposure",
+          "value": "internal"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-d8b0b37665005de2",
+      "name": "DH-3072",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "3072"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "demo.example:8441",
+            "additionalContext": "TLS 1.3 : groupe ffdhe3072 accepté"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "DH"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "3072"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "3072"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "protocol"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "tls"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:exposure",
+          "value": "internal"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-57521eb6e968f20a",
+      "name": "EC-P-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "P-256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "demo.example:8441",
+            "additionalContext": "TLS 1.3 : groupe P-256 accepté"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "EC"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "P-256"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "256"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "protocol"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "tls"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:exposure",
+          "value": "internal"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-2d7015974c0193b7",
+      "name": "EC-P-384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "P-384"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "demo.example:8441",
+            "additionalContext": "TLS 1.3 : groupe P-384 accepté"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "EC"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "P-384"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "384"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "protocol"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "tls"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:exposure",
+          "value": "internal"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-eb97edb57c84b35b",
+      "name": "EC-P-521",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "P-521"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "demo.example:8441",
+            "additionalContext": "TLS 1.3 : groupe P-521 accepté"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "EC"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "P-521"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "521"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "protocol"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "tls"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:exposure",
+          "value": "internal"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-597fec984dba0881",
+      "name": "ECDH-Curve25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "Curve25519"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "demo.example:8441",
+            "additionalContext": "TLS 1.3 : groupe X25519 accepté"
+          },
+          {
+            "location": "demo.example:8441",
+            "additionalContext": "TLS 1.2 accepté (échange X25519) : jamais hybride, un client peut s'y rabattre"
+          },
+          {
+            "location": "demo.example:8442",
+            "additionalContext": "TLS 1.2 accepté (échange X25519) : jamais hybride, un client peut s'y rabattre"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "ECDH"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "Curve25519"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "255"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "protocol"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "tls"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:exposure",
+          "value": "internal"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-6b03843e546cfd4c",
+      "name": "ECDH-Curve448",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "Curve448"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "demo.example:8441",
+            "additionalContext": "TLS 1.3 : groupe X448 accepté"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "ECDH"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "Curve448"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "448"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "protocol"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "tls"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:exposure",
+          "value": "internal"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-dd65685c906699bb",
+      "name": "HYBRID-KEM-X25519MLKEM768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "X25519MLKEM768"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "demo.example:8441",
+            "additionalContext": "TLS 1.3 : groupe X25519MLKEM768 accepté"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "HYBRID-KEM"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "X25519MLKEM768"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "protocol"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "tls"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:exposure",
+          "value": "internal"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-4aaeddd62ba21b1a",
+      "name": "RSA-2048",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "CN=rsa2048.demo, O=Demo",
+          "issuerName": "CN=rsa2048.demo, O=Demo",
+          "notValidBefore": "2026-12-03T00:00:00Z",
+          "notValidAfter": "2030-03-17T00:00:00Z"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "demo.example:8441#cert0",
+            "additionalContext": "feuille : CN=rsa2048.demo, O=Demo ; expire le 2030-03-17"
+          },
+          {
+            "location": "demo.example:8442#cert0",
+            "additionalContext": "feuille : CN=rsa2048.demo, O=Demo ; expire le 2030-03-17"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "RSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "2048"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "2048"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "certificate"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "certificate"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "tls"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:not_before",
+          "value": "2026-12-03"
+        },
+        {
+          "name": "ilex:pqc:not_after",
+          "value": "2030-03-17"
+        },
+        {
+          "name": "ilex:pqc:subject",
+          "value": "CN=rsa2048.demo, O=Demo"
+        },
+        {
+          "name": "ilex:pqc:issuer",
+          "value": "CN=rsa2048.demo, O=Demo"
+        },
+        {
+          "name": "ilex:pqc:ca",
+          "value": "true"
+        },
+        {
+          "name": "ilex:pqc:self_signed",
+          "value": "true"
+        },
+        {
+          "name": "ilex:pqc:qualified",
+          "value": "false"
+        },
+        {
+          "name": "ilex:pqc:sig_family",
+          "value": "RSA"
+        },
+        {
+          "name": "ilex:pqc:sig_hash",
+          "value": "SHA-256"
+        },
+        {
+          "name": "ilex:pqc:exposure",
+          "value": "internal"
+        }
+      ]
+    }
+  ]
+}

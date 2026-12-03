@@ -1,0 +1,1386 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "serialNumber": "urn:uuid:fbdbc54a-cf45-472e-b56a-c44e026c69e6",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-03T13:43:01Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "crypto-inventory-code",
+          "version": "0.1.0"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "name": "demo-repo",
+      "bom-ref": "target"
+    }
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-5bf51a3010e86a58",
+      "name": "DH-group14",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "group14"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "deploy/sshd_config",
+            "line": 1,
+            "additionalContext": "ssh-kexalgorithms | KexAlgorithms curve25519-sha256,diffie-hellman-group14-sha256"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "DH"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "group14"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "2048"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "config"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-8ba45fd820588253",
+      "name": "EC-P-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "P-256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/c.c",
+            "line": 2,
+            "additionalContext": "c-openssl-groups | SSL_CTX_set1_groups_list(ctx, \"X25519:P-256\");"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "EC"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "P-256"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "256"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:c"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-f2a8ef7f67243c06",
+      "name": "EC-P-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "P-256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "deploy/nginx.conf",
+            "line": 3,
+            "additionalContext": "nginx-ssl-ecdh-curve | ssl_ecdh_curve X25519:prime256v1;"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "EC"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "P-256"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "256"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "config"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-2803ee8be258ffae",
+      "name": "EC-P-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "parameterSetIdentifier": "P-256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/Signer.java",
+            "line": 4,
+            "additionalContext": "java-keypairgenerator | KeyPairGenerator ec = KeyPairGenerator.getInstance(\"EC\");"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "EC"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "P-256"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "256"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-generation"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:java"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-71ff0a4a1f53b8af",
+      "name": "EC-P-384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "parameterSetIdentifier": "P-384"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/app.py",
+            "line": 4,
+            "additionalContext": "py-ec-curve | k2 = ec.generate_private_key(ec.SECP384R1())"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "EC"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "P-384"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "384"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "unknown"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:python"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-72846d31e6854bb6",
+      "name": "ECDH-Curve25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "Curve25519"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/c.c",
+            "line": 2,
+            "additionalContext": "c-openssl-groups | SSL_CTX_set1_groups_list(ctx, \"X25519:P-256\");"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "ECDH"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "Curve25519"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "255"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:c"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-f399ad42ca9b8fb6",
+      "name": "ECDH-Curve25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "Curve25519"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/main.go",
+            "line": 3,
+            "additionalContext": "go-tls-curve | cfg := &tls.Config{CurvePreferences: []tls.CurveID{tls.X25519MLKEM768, tls.X25519}}"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "ECDH"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "Curve25519"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "255"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:go"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-dc135972ffff02aa",
+      "name": "ECDH-Curve25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "Curve25519"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "deploy/nginx.conf",
+            "line": 3,
+            "additionalContext": "nginx-ssl-ecdh-curve | ssl_ecdh_curve X25519:prime256v1;"
+          },
+          {
+            "location": "deploy/sshd_config",
+            "line": 1,
+            "additionalContext": "ssh-kexalgorithms | KexAlgorithms curve25519-sha256,diffie-hellman-group14-sha256"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "ECDH"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "Curve25519"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "255"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "config"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-bef53f8d6382367a",
+      "name": "ECDSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/Signer.java",
+            "line": 3,
+            "additionalContext": "java-signature | Signature s = Signature.getInstance(\"SHA256withECDSA\");"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "ECDSA"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "signature"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:java"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-6a08a3ba563b77d1",
+      "name": "ECDSA-P-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "P-256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/a.cs",
+            "line": 1,
+            "additionalContext": "dotnet-ecdsa | var r = RSA.Create(2048); var e = ECDsa.Create(ECCurve.NamedCurves.nistP256);"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "ECDSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "P-256"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "256"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "signature"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:dotnet"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-c90a33d90c3dacec",
+      "name": "ECDSA-P-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "P-256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/app.py",
+            "line": 6,
+            "additionalContext": "jwt-alg | token = jwt.encode(payload, key, algorithm=\"ES256\")"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "ECDSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "P-256"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "256"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "signature"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:generic"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-64d5cff8b4d738a4",
+      "name": "ECDSA-P-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "P-256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/main.go",
+            "line": 2,
+            "additionalContext": "go-ecdsa | e, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "ECDSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "P-256"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "256"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "signature"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:go"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-09b81b14999454fe",
+      "name": "ECDSA-P-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "P-256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/a.ts",
+            "line": 2,
+            "additionalContext": "node-webcrypto | const k = await crypto.subtle.generateKey({ name: \"ECDSA\", namedCurve: \"P-256\" }, true, [\"sign\"]);"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "ECDSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "P-256"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "256"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "signature"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:node"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-d9b70976d1a25102",
+      "name": "EdDSA-Ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "Ed25519"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/c.c",
+            "line": 3,
+            "additionalContext": "c-libsodium-sign | crypto_sign_detached(sig, NULL, m, mlen, sk);"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "EdDSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "Ed25519"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "255"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "signature"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:c"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-7ec1b98aa4235025",
+      "name": "EdDSA-Ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "Ed25519"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/app.py",
+            "line": 5,
+            "additionalContext": "py-okp | k3 = ed25519.Ed25519PrivateKey.generate()"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "EdDSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "Ed25519"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "255"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "signature"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:python"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-7dcd4465ba11fe31",
+      "name": "EdDSA-Ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "Ed25519"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/m.rs",
+            "line": 1,
+            "additionalContext": "rust-crate-use | let k = RsaPrivateKey::new(&mut rng, 2048)?; use ed25519_dalek::Signer;"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "EdDSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "Ed25519"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "255"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "signature"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:rust"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-3947703f9ea80271",
+      "name": "HYBRID-KEM-X25519MLKEM768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "X25519MLKEM768"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/main.go",
+            "line": 3,
+            "additionalContext": "go-tls-curve | cfg := &tls.Config{CurvePreferences: []tls.CurveID{tls.X25519MLKEM768, tls.X25519}}"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "HYBRID-KEM"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "X25519MLKEM768"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:go"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-4b9922f59fb7bc17",
+      "name": "ML-KEM-768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "768"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/Signer.java",
+            "line": 7,
+            "additionalContext": "java-kem | KEM kem = KEM.getInstance(\"ML-KEM-768\");"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "ML-KEM"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "768"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:java"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-a041b175f3c0a04a",
+      "name": "RSA-1024",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "parameterSetIdentifier": "1024"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "tests/test_x.py",
+            "line": 1,
+            "additionalContext": "py-rsa-generate | k = rsa.generate_private_key(public_exponent=65537, key_size=1024)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "RSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "1024"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "1024"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-generation"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:python"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "test"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-eace0b5f97a07126",
+      "name": "RSA-2048",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "parameterSetIdentifier": "2048"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/c.c",
+            "line": 1,
+            "additionalContext": "c-openssl-rsa-bits | EVP_PKEY *p = EVP_RSA_gen(2048);"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "RSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "2048"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "2048"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-generation"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:c"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-85c4b905d6dfd95e",
+      "name": "RSA-2048",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "parameterSetIdentifier": "2048"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/Signer.java",
+            "line": 1,
+            "additionalContext": "java-keypairgenerator | KeyPairGenerator kpg = KeyPairGenerator.getInstance(\"RSA\");"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "RSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "2048"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "2048"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-generation"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:java"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-3a67075b308868d6",
+      "name": "RSA-2048",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "parameterSetIdentifier": "2048"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/a.ts",
+            "line": 1,
+            "additionalContext": "node-generatekeypair | const { publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "RSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "2048"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "2048"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-generation"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:node"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-24d861d9f245223e",
+      "name": "RSA-2048",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "parameterSetIdentifier": "2048"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/m.rs",
+            "line": 1,
+            "additionalContext": "rust-rsa-new | let k = RsaPrivateKey::new(&mut rng, 2048)?; use ed25519_dalek::Signer;"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "RSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "2048"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "2048"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-generation"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:rust"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-a9bf4b00fa09586e",
+      "name": "RSA-2048",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "parameterSetIdentifier": "2048"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/a.cs",
+            "line": 1,
+            "additionalContext": "dotnet-rsa-create | var r = RSA.Create(2048); var e = ECDsa.Create(ECCurve.NamedCurves.nistP256);"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "RSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "2048"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "2048"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "unknown"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:dotnet"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-95a175717030d060",
+      "name": "RSA-3072",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "parameterSetIdentifier": "3072"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/app.py",
+            "line": 2,
+            "additionalContext": "py-rsa-generate | key = rsa.generate_private_key(public_exponent=65537,"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "RSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "3072"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "3072"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-generation"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:python"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-a325efb5e6e692c3",
+      "name": "RSA-4096",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "parameterSetIdentifier": "4096"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/main.go",
+            "line": 1,
+            "additionalContext": "go-rsa-generate | k, _ := rsa.GenerateKey(rand.Reader, 4096)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "RSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "4096"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "4096"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-generation"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:go"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-d4340e6abf21d2b8",
+      "name": "UNKNOWN-FooBar",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "FooBar"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/Signer.java",
+            "line": 8,
+            "additionalContext": "java-signature | Signature x = Signature.getInstance(\"FooBar\");"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "UNKNOWN"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "FooBar"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "signature"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "algorithm"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "code:java"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    }
+  ]
+}

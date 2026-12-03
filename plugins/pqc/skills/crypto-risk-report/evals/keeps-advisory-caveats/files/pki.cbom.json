@@ -1,0 +1,951 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "serialNumber": "urn:uuid:c922bac5-f41b-447a-acd9-9f1c8cd92845",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-03T13:44:38Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "crypto-inventory-pki",
+          "version": "0.1.0"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "name": "demo-pki",
+      "bom-ref": "target"
+    }
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-dc26c589300b90ce",
+      "name": "EC",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "ec.enc.key#1",
+            "additionalContext": "clé privée chiffrée"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "EC"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "unknown"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "key"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "pki"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-a76b00bfb1df4a48",
+      "name": "EC-P-256",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "CN=p256.demo",
+          "issuerName": "CN=p256.demo",
+          "notValidBefore": "2026-12-03T00:00:00Z",
+          "notValidAfter": "2027-12-03T00:00:00Z"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "p256.der",
+            "additionalContext": "CN=p256.demo ; expire le 2027-12-03 ; signé ECDSA"
+          },
+          {
+            "location": "p256.pem#1",
+            "additionalContext": "CN=p256.demo ; expire le 2027-12-03 ; signé ECDSA"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "EC"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "P-256"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "256"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "certificate"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "certificate"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "pki"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:not_before",
+          "value": "2026-12-03"
+        },
+        {
+          "name": "ilex:pqc:not_after",
+          "value": "2027-12-03"
+        },
+        {
+          "name": "ilex:pqc:subject",
+          "value": "CN=p256.demo"
+        },
+        {
+          "name": "ilex:pqc:issuer",
+          "value": "CN=p256.demo"
+        },
+        {
+          "name": "ilex:pqc:ca",
+          "value": "true"
+        },
+        {
+          "name": "ilex:pqc:self_signed",
+          "value": "true"
+        },
+        {
+          "name": "ilex:pqc:eku",
+          "value": "[\"timeStamping\"]"
+        },
+        {
+          "name": "ilex:pqc:qualified",
+          "value": "false"
+        },
+        {
+          "name": "ilex:pqc:sig_family",
+          "value": "ECDSA"
+        },
+        {
+          "name": "ilex:pqc:sig_hash",
+          "value": "SHA-256"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-5c16597f95ac7b6f",
+      "name": "EC-P-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "P-256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "jwks.json#1",
+            "additionalContext": "JWK kid=a"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "EC"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "P-256"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "256"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "signature"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "key"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "pki"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-c264a772ef859d30",
+      "name": "EC-P-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "parameterSetIdentifier": "P-256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "ec.key#1",
+            "additionalContext": "clé privée PKCS#8 en clair"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "EC"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "P-256"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "256"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "unknown"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "key"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "pki"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-81900cf91a1c8f68",
+      "name": "EdDSA-Ed25519",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "CN=ed.demo",
+          "issuerName": "CN=ed.demo",
+          "notValidBefore": "2026-12-03T00:00:00Z",
+          "notValidAfter": "2027-12-03T00:00:00Z"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "ed25519.pem#1",
+            "additionalContext": "CN=ed.demo ; expire le 2027-12-03 ; signé EdDSA"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "EdDSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "Ed25519"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "255"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "certificate"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "certificate"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "pki"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:not_before",
+          "value": "2026-12-03"
+        },
+        {
+          "name": "ilex:pqc:not_after",
+          "value": "2027-12-03"
+        },
+        {
+          "name": "ilex:pqc:subject",
+          "value": "CN=ed.demo"
+        },
+        {
+          "name": "ilex:pqc:issuer",
+          "value": "CN=ed.demo"
+        },
+        {
+          "name": "ilex:pqc:ca",
+          "value": "true"
+        },
+        {
+          "name": "ilex:pqc:self_signed",
+          "value": "true"
+        },
+        {
+          "name": "ilex:pqc:qualified",
+          "value": "false"
+        },
+        {
+          "name": "ilex:pqc:sig_family",
+          "value": "EdDSA"
+        },
+        {
+          "name": "ilex:pqc:sig_param",
+          "value": "Ed25519"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-2e7b4eacddf4b2f5",
+      "name": "EdDSA-Ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "Ed25519"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "id_ed#1",
+            "additionalContext": "clé privée OpenSSH"
+          },
+          {
+            "location": "id_ed.pub#1",
+            "additionalContext": "clé publique SSH"
+          },
+          {
+            "location": "jwks.json#2",
+            "additionalContext": "JWK kid=b"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "EdDSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "Ed25519"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "255"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "signature"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "key"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "pki"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-99a8804adca94ded",
+      "name": "EdDSA-Ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "parameterSetIdentifier": "Ed25519"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "ed.key#1",
+            "additionalContext": "clé privée PKCS#8 en clair"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "EdDSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "Ed25519"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "255"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "unknown"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "key"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "pki"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-37636fdcbdcc86c9",
+      "name": "ML-DSA-65",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "CN=mldsa.demo",
+          "issuerName": "CN=mldsa.demo",
+          "notValidBefore": "2026-12-03T00:00:00Z",
+          "notValidAfter": "2027-12-03T00:00:00Z"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "mldsa65.pem#1",
+            "additionalContext": "CN=mldsa.demo ; expire le 2027-12-03 ; signé ML-DSA"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "ML-DSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "65"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "certificate"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "certificate"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "pki"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:not_before",
+          "value": "2026-12-03"
+        },
+        {
+          "name": "ilex:pqc:not_after",
+          "value": "2027-12-03"
+        },
+        {
+          "name": "ilex:pqc:subject",
+          "value": "CN=mldsa.demo"
+        },
+        {
+          "name": "ilex:pqc:issuer",
+          "value": "CN=mldsa.demo"
+        },
+        {
+          "name": "ilex:pqc:ca",
+          "value": "true"
+        },
+        {
+          "name": "ilex:pqc:self_signed",
+          "value": "true"
+        },
+        {
+          "name": "ilex:pqc:qualified",
+          "value": "false"
+        },
+        {
+          "name": "ilex:pqc:sig_family",
+          "value": "ML-DSA"
+        },
+        {
+          "name": "ilex:pqc:sig_param",
+          "value": "65"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-d062170d0bb44d0c",
+      "name": "ML-DSA-65",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "parameterSetIdentifier": "65"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "mldsa.key#1",
+            "additionalContext": "clé privée PKCS#8 en clair"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "ML-DSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "65"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "unknown"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "key"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "pki"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-3502d26f4a5553b2",
+      "name": "RSA-2048",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "CN=rsa2048.demo, O=Demo",
+          "issuerName": "CN=rsa2048.demo, O=Demo",
+          "notValidBefore": "2026-12-03T00:00:00Z",
+          "notValidAfter": "2030-03-17T00:00:00Z"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "rsa2048.pem#1",
+            "additionalContext": "CN=rsa2048.demo, O=Demo ; expire le 2030-03-17 ; signé RSA"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "RSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "2048"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "2048"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "certificate"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "certificate"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "pki"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:not_before",
+          "value": "2026-12-03"
+        },
+        {
+          "name": "ilex:pqc:not_after",
+          "value": "2030-03-17"
+        },
+        {
+          "name": "ilex:pqc:subject",
+          "value": "CN=rsa2048.demo, O=Demo"
+        },
+        {
+          "name": "ilex:pqc:issuer",
+          "value": "CN=rsa2048.demo, O=Demo"
+        },
+        {
+          "name": "ilex:pqc:ca",
+          "value": "true"
+        },
+        {
+          "name": "ilex:pqc:self_signed",
+          "value": "true"
+        },
+        {
+          "name": "ilex:pqc:qualified",
+          "value": "false"
+        },
+        {
+          "name": "ilex:pqc:sig_family",
+          "value": "RSA"
+        },
+        {
+          "name": "ilex:pqc:sig_hash",
+          "value": "SHA-256"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-9b15164ba374ddca",
+      "name": "RSA-3072",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "parameterSetIdentifier": "3072"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "trad.key#1",
+            "additionalContext": "clé privée"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "RSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "3072"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "3072"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "unknown"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "key"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "pki"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-50c4e70e07e58234",
+      "name": "RSA-4096",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "4096"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "id_rsa#1",
+            "additionalContext": "clé privée OpenSSH"
+          },
+          {
+            "location": "id_rsa.pub#1",
+            "additionalContext": "clé publique SSH"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "RSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "4096"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "4096"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "signature"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "key"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "pki"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-fd01e08317f69dd8",
+      "name": "RSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "rsa.key#1",
+            "additionalContext": "clé privée PKCS#8 en clair"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "RSA"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "unknown"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "key"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "pki"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-c3789922096c0b34",
+      "name": "SLH-DSA-SHA2-128s",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "CN=slh root",
+          "issuerName": "CN=slh root",
+          "notValidBefore": "2026-12-03T00:00:00Z",
+          "notValidAfter": "2027-12-03T00:00:00Z"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "slh.pem#1",
+            "additionalContext": "CN=slh root ; expire le 2027-12-03 ; signé SLH-DSA"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "SLH-DSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "SHA2-128s"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "certificate"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "certificate"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "pki"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:not_before",
+          "value": "2026-12-03"
+        },
+        {
+          "name": "ilex:pqc:not_after",
+          "value": "2027-12-03"
+        },
+        {
+          "name": "ilex:pqc:subject",
+          "value": "CN=slh root"
+        },
+        {
+          "name": "ilex:pqc:issuer",
+          "value": "CN=slh root"
+        },
+        {
+          "name": "ilex:pqc:ca",
+          "value": "true"
+        },
+        {
+          "name": "ilex:pqc:self_signed",
+          "value": "true"
+        },
+        {
+          "name": "ilex:pqc:qualified",
+          "value": "false"
+        },
+        {
+          "name": "ilex:pqc:sig_family",
+          "value": "SLH-DSA"
+        },
+        {
+          "name": "ilex:pqc:sig_param",
+          "value": "SHA2-128s"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-7899f8a4faa94830",
+      "name": "SLH-DSA-SHA2-128s",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "parameterSetIdentifier": "SHA2-128s"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "slh.key#1",
+            "additionalContext": "clé privée PKCS#8 en clair"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "SLH-DSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "SHA2-128s"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "unknown"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "key"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "pki"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        }
+      ]
+    }
+  ]
+}

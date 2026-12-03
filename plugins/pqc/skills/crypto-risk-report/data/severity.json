@@ -1,0 +1,695 @@
+{
+  "version": "2026-12-03",
+  "levels": [
+    "ok",
+    "low",
+    "medium",
+    "high",
+    "critical"
+  ],
+  "classical": [
+    "RSA",
+    "EC",
+    "ECDSA",
+    "ECDH",
+    "EdDSA",
+    "DH",
+    "DSA",
+    "PAIRING"
+  ],
+  "profiles": {
+    "socle": {
+      "title": "Socle : cryptographie déjà dépréciée, indépendamment du quantique",
+      "confidence": "élevée",
+      "sources": [
+        {
+          "label": "NIST SP 800-131A Rev. 2 (tailles minimales, retrait de SHA-1 et de DSA en signature)",
+          "url": "https://csrc.nist.gov/pubs/sp/800/131/a/r2/final",
+          "read": "connaissance générale, non relue pour cette version"
+        }
+      ],
+      "rules": [
+        {
+          "id": "socle-chiffrement-obsolete",
+          "match": {
+            "family": [
+              "SYM"
+            ],
+            "param": [
+              "DES",
+              "3DES",
+              "RC4"
+            ]
+          },
+          "level": "high",
+          "normative": "non",
+          "why": "DES, 3DES ou RC4 : chiffrement retiré des recommandations en vigueur.",
+          "action": "Remplacer par AES-256 en mode authentifié (GCM)."
+        },
+        {
+          "id": "socle-hachage-casse",
+          "match": {
+            "family": [
+              "HASH"
+            ],
+            "param": [
+              "MD5",
+              "SHA-1"
+            ]
+          },
+          "level": "medium",
+          "normative": "non",
+          "why": "MD5 ou SHA-1 : collisions praticables. Inacceptable pour signer ou sceller ; encore toléré en HMAC ou en somme de contrôle sans enjeu de sécurité.",
+          "action": "Qualifier l'usage ; remplacer partout où il sert à signer, à sceller ou à dériver une clé."
+        },
+        {
+          "id": "socle-rsa-court",
+          "match": {
+            "family": [
+              "RSA"
+            ],
+            "bits_lt": 2048
+          },
+          "level": "critical",
+          "normative": "non",
+          "why": "RSA de moins de 2 048 bits : factorisable ou hors de toute recommandation actuelle.",
+          "action": "Remplacer sans attendre."
+        },
+        {
+          "id": "socle-dh-court",
+          "match": {
+            "family": [
+              "DH",
+              "DSA"
+            ],
+            "bits_lt": 2048
+          },
+          "level": "critical",
+          "normative": "non",
+          "why": "Groupe de moins de 2 048 bits.",
+          "action": "Retirer ce groupe."
+        },
+        {
+          "id": "socle-courbe-courte",
+          "match": {
+            "family": [
+              "EC",
+              "ECDSA",
+              "ECDH"
+            ],
+            "bits_lt": 224
+          },
+          "level": "critical",
+          "normative": "non",
+          "why": "Courbe de moins de 224 bits.",
+          "action": "Remplacer sans attendre."
+        },
+        {
+          "id": "socle-sha1",
+          "match": {
+            "kind": [
+              "certificate"
+            ],
+            "sig_hash": [
+              "SHA-1",
+              "MD5"
+            ],
+            "self_signed": false
+          },
+          "level": "critical",
+          "normative": "non",
+          "why": "Certificat signé avec SHA-1 ou MD5 : collisions praticables.",
+          "action": "Réémettre le certificat."
+        },
+        {
+          "id": "socle-dsa",
+          "match": {
+            "family": [
+              "DSA"
+            ]
+          },
+          "level": "high",
+          "normative": "non",
+          "why": "DSA n'est plus approuvé pour produire des signatures (FIPS 186-5).",
+          "action": "Remplacer."
+        },
+        {
+          "id": "socle-pq-retire",
+          "match": {
+            "family": [
+              "PQ-WITHDRAWN"
+            ]
+          },
+          "level": "critical",
+          "normative": "non",
+          "why": "Algorithme retiré du processus NIST après une attaque.",
+          "action": "Retirer."
+        },
+        {
+          "id": "socle-pq-prestandard",
+          "match": {
+            "family": [
+              "PQ-PRESTANDARD"
+            ]
+          },
+          "level": "medium",
+          "normative": "non",
+          "why": "Algorithme post-quantique non standardisé ou remplacé par sa version FIPS : interopérabilité et paramètres non garantis.",
+          "action": "Passer à ML-KEM (FIPS 203), ML-DSA (FIPS 204) ou SLH-DSA (FIPS 205)."
+        },
+        {
+          "id": "socle-kyber-draft",
+          "match": {
+            "family": [
+              "HYBRID-KEM"
+            ],
+            "param_re": "kyber"
+          },
+          "level": "medium",
+          "normative": "non",
+          "why": "Hybride pré-standard fondé sur Kyber, retiré des clients récents.",
+          "action": "Passer aux groupes de la RFC 10024."
+        }
+      ]
+    },
+    "alerte-2026-12": {
+      "title": "Alerte de décembre 2026 : avis NSA « Immediate Actions to Push Toward Post-Quantum » (PP-26-4956)",
+      "confidence": "élevée sur le contenu de l'avis ; son motif n'est pas public",
+      "caveat": "L'avis ne dit d'aucun algorithme qu'il est cassé et ne décrit aucune attaque. Il demande d'inventorier, « particularly checking for algorithms not approved in CNSA 2.0 or CNSA 1.0 » : c'est un contrôle de conformité à ces deux suites. Cible : CNSA 2.0 (ML-KEM-1024, ML-DSA-87). Solution d'attente : CNSA 1.0 (P-384, RSA et DH d'au moins 3 072 bits). L'idée que les courbes de 256 bits seraient affaiblies est une lecture d'analyste, que le texte ne contient pas. Texte destiné aux systèmes de sécurité nationale américains : sans valeur normative en France.",
+      "sources": [
+        {
+          "label": "NSA, « Immediate Actions to Push Toward Post-Quantum », PP-26-4956, décembre 2026, version 1.0",
+          "url": "https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF",
+          "read": "lu en entier (7 pages, texte fourni par l'utilisateur le 2026-12-03)"
+        },
+        {
+          "label": "Déclaration commune ONCD/NSA/CISA du 02/12/2026",
+          "url": "https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities",
+          "read": "lu par un sous-agent de recherche"
+        },
+        {
+          "label": "F. Valsorda, analyse de l'avis, 02/12/2026",
+          "url": "https://words.filippo.io/nsa-advisory/",
+          "read": "lu ; source secondaire qui cite l'avis"
+        }
+      ],
+      "rules": [
+        {
+          "id": "alerte-aes",
+          "match": {
+            "family": [
+              "SYM"
+            ],
+            "bits_lt": 256
+          },
+          "level": "low",
+          "normative": "non",
+          "why": "Tableau I de l'avis (CNSA 2.0) : AES avec des clés de 256 bits.",
+          "action": "Passer à AES-256 au prochain changement de configuration."
+        },
+        {
+          "id": "alerte-aes-taille-inconnue",
+          "match": {
+            "family": [
+              "SYM"
+            ],
+            "bits_unknown": true
+          },
+          "level": "low",
+          "normative": "non",
+          "why": "Taille de clé AES non relevée à cet endroit ; la cible de l'avis est 256 bits.",
+          "action": "Relever la taille de clé."
+        },
+        {
+          "id": "alerte-sym-ok",
+          "match": {
+            "family": [
+              "SYM"
+            ]
+          },
+          "level": "ok",
+          "normative": "non",
+          "why": "Chiffrement symétrique à clé de 256 bits.",
+          "action": "Rien."
+        },
+        {
+          "id": "alerte-hachage",
+          "match": {
+            "family": [
+              "HASH"
+            ],
+            "bits_lt": 384
+          },
+          "level": "low",
+          "normative": "non",
+          "why": "Tableau I de l'avis (CNSA 2.0) : SHA-384 ou SHA-512.",
+          "action": "Passer à SHA-384 pour les nouvelles signatures et les nouveaux scellements."
+        },
+        {
+          "id": "alerte-hachage-ok",
+          "match": {
+            "family": [
+              "HASH"
+            ]
+          },
+          "level": "ok",
+          "normative": "non",
+          "why": "Condensat de 384 bits ou plus.",
+          "action": "Rien."
+        },
+        {
+          "id": "alerte-hybride",
+          "match": {
+            "family": [
+              "HYBRID-KEM"
+            ]
+          },
+          "level": "ok",
+          "normative": "non",
+          "why": "Échange hybride : l'avis l'admet (« If needing a hybrid key exchange, configure according to IETF RFC 10024 »). Sa cible reste ML-KEM-1024.",
+          "action": "Vérifier la conformité à la RFC 10024 ; préférer SecP384r1MLKEM1024 là où les clients le connaissent."
+        },
+        {
+          "id": "alerte-eddsa",
+          "match": {
+            "family": [
+              "EdDSA"
+            ]
+          },
+          "level": "high",
+          "normative": "non",
+          "why": "EdDSA n'est approuvé ni par CNSA 2.0 ni par CNSA 1.0 : l'avis le nomme parmi les algorithmes à repérer en priorité (action 1), quelle que soit la courbe.",
+          "action": "Lister où ces clés signent ou authentifient ; cible ML-DSA-87, solution d'attente ECDSA P-384 ou RSA 3072."
+        },
+        {
+          "id": "alerte-courbe-hors-cnsa",
+          "match": {
+            "family": [
+              "EC",
+              "ECDSA",
+              "ECDH"
+            ],
+            "param_not": [
+              "P-384",
+              "P-521"
+            ],
+            "bits_unknown": false
+          },
+          "level": "high",
+          "normative": "non",
+          "why": "Courbe autre que P-384 et P-521 : l'avis demande de la repérer en priorité (« elliptic curves other than P-384 or P-521 for ECDH or ECDSA ») et de retirer des préférences TLS « all weaker elliptic-curve [...] options ». Il ne dit pas que ces courbes sont cassées.",
+          "action": "Échange de clés : activer l'hybride ML-KEM et retirer la courbe des préférences. Signature : passer à P-384 ou RSA 3072 au renouvellement, en visant ML-DSA-87."
+        },
+        {
+          "id": "alerte-courbe-inconnue",
+          "match": {
+            "family": [
+              "EC",
+              "ECDSA",
+              "ECDH"
+            ],
+            "bits_unknown": true
+          },
+          "level": "medium",
+          "normative": "non",
+          "why": "Courbe non identifiée à cet endroit : elle peut être hors de P-384 et P-521.",
+          "action": "Relever la courbe réellement utilisée."
+        },
+        {
+          "id": "alerte-dsa",
+          "match": {
+            "family": [
+              "DSA"
+            ]
+          },
+          "level": "high",
+          "normative": "non",
+          "why": "DSA : nommé par l'avis parmi les algorithmes à repérer en priorité (action 1).",
+          "action": "Remplacer."
+        },
+        {
+          "id": "alerte-couplages",
+          "match": {
+            "family": [
+              "PAIRING"
+            ]
+          },
+          "level": "high",
+          "normative": "non",
+          "why": "Cryptographie à couplages : nommée par l'avis parmi les algorithmes à repérer en priorité (action 1).",
+          "action": "Lister les usages."
+        },
+        {
+          "id": "alerte-dh",
+          "match": {
+            "family": [
+              "DH"
+            ],
+            "bits_lt": 3072
+          },
+          "level": "medium",
+          "normative": "non",
+          "why": "Tableau II de l'avis (CNSA 1.0) : module Diffie-Hellman d'au moins 3 072 bits ; l'action 2 demande de retirer les groupes dépréciés (par exemple les groupes IKE 22 à 24).",
+          "action": "Retirer les groupes de moins de 3 072 bits."
+        },
+        {
+          "id": "alerte-rsa-2048",
+          "match": {
+            "family": [
+              "RSA"
+            ],
+            "bits_lt": 3072
+          },
+          "level": "medium",
+          "normative": "non",
+          "why": "Tableau II de l'avis (CNSA 1.0) : module RSA d'au moins 3 072 bits. Pour les racines, l'action 3 prend RSA 3K ou P-384 comme taille de base, 2K n'étant admis que pour l'existant.",
+          "action": "Passer à 3 072 bits au prochain renouvellement."
+        },
+        {
+          "id": "alerte-attente",
+          "match": {
+            "family": [
+              "RSA",
+              "DH",
+              "EC",
+              "ECDSA",
+              "ECDH"
+            ],
+            "bits_ge": 384
+          },
+          "level": "low",
+          "normative": "non",
+          "why": "Algorithme CNSA 1.0 (P-384, RSA ou DH d'au moins 3 072 bits) ou P-521 : admis par l'avis comme solution d'attente pour ce qui ne peut pas encore passer au post-quantique (actions 2 et 6).",
+          "action": "Aucune action liée à l'alerte ; la cible reste le post-quantique (profil quantique)."
+        },
+        {
+          "id": "alerte-pq-sous-cible",
+          "match": {
+            "family": [
+              "ML-KEM",
+              "ML-DSA"
+            ],
+            "param": [
+              "512",
+              "768",
+              "44",
+              "65"
+            ]
+          },
+          "level": "low",
+          "normative": "non",
+          "why": "Post-quantique en dessous de la cible de l'avis (tableau I, CNSA 2.0 : ML-KEM-1024 et ML-DSA-87).",
+          "action": "Monter au niveau le plus haut là où les deux extrémités le supportent."
+        }
+      ]
+    },
+    "quantique": {
+      "title": "Menace quantique : calendrier 2030 / 2035",
+      "confidence": "élevée sur le principe, moyenne sur les dates",
+      "caveat": "Les dates de NIST IR 8547 (déprécié après 2030, interdit après 2035) viennent de sources secondaires : le PDF final n'a pas pu être lu. Les jalons européens et le BSI ont été lus.",
+      "sources": [
+        {
+          "label": "UE, feuille de route PQC coordonnée v1.1 (11/06/2025) : haut risque fin 2030, reste fin 2035",
+          "url": "https://ec.europa.eu/newsroom/dae/redirection/document/117507",
+          "read": "lu par un sous-agent de recherche"
+        },
+        {
+          "label": "BSI TR-02102-1 version 2026-01 : échange de clés classique seul jusqu'à fin 2031 au plus",
+          "url": "https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TG02102/BSI-TR-02102-1.pdf",
+          "read": "lu par un sous-agent de recherche"
+        },
+        {
+          "label": "NIST IR 8547 (final, 27/10/2026)",
+          "url": "https://csrc.nist.gov/pubs/ir/8547/final",
+          "read": "date confirmée ; contenu connu par sources secondaires"
+        },
+        {
+          "label": "ANSSI, FAQ PQC : hybridation recommandée, sans caractère d'obligation réglementaire",
+          "url": "https://cyber.gouv.fr/enjeux-technologiques/cryptographie-post-quantique/faq-pqc/",
+          "read": "citations issues d'extraits de recherche"
+        },
+        {
+          "label": "CIRG, déclaration du 30/11/2026 sur l'algorithme quantique visant Module-LWE : poursuivre la transition, choisir le niveau de sécurité le plus haut possible, hybrider, rester agile",
+          "url": "https://cirg.org/statements/1/",
+          "read": "lu"
+        }
+      ],
+      "rules": [
+        {
+          "id": "quantique-aes-128",
+          "match": {
+            "family": [
+              "SYM"
+            ],
+            "bits_lt": 256
+          },
+          "level": "low",
+          "normative": "non",
+          "why": "L'algorithme de Grover réduit la marge des clés symétriques courtes ; AES-256 est le choix retenu pour une protection à long terme (CNSA 2.0).",
+          "action": "Préférer AES-256 pour les données à longue durée de vie."
+        },
+        {
+          "id": "quantique-sym",
+          "match": {
+            "family": [
+              "SYM",
+              "HASH"
+            ]
+          },
+          "level": "ok",
+          "normative": "non",
+          "why": "Le symétrique et le hachage ne sont pas remis en cause par un ordinateur quantique à ces tailles.",
+          "action": "Rien."
+        },
+        {
+          "id": "quantique-hybride",
+          "match": {
+            "family": [
+              "HYBRID-KEM"
+            ]
+          },
+          "level": "ok",
+          "normative": "non",
+          "why": "Échange de clés hybride classique + post-quantique.",
+          "action": "Rien."
+        },
+        {
+          "id": "quantique-pq-petit",
+          "match": {
+            "family": [
+              "ML-KEM",
+              "ML-DSA"
+            ],
+            "param": [
+              "512",
+              "44"
+            ]
+          },
+          "level": "low",
+          "normative": "non",
+          "why": "Plus petit jeu de paramètres. Le BSI et l'ETSI recommandent ML-KEM-768 ou 1024 et ML-DSA-65 ou 87 ; le CIRG recommande, depuis les travaux de fin 2026 sur les réseaux structurés, le niveau le plus haut que l'application supporte.",
+          "action": "Monter d'un niveau au prochain changement."
+        },
+        {
+          "id": "quantique-mlkem-pur",
+          "match": {
+            "family": [
+              "ML-KEM"
+            ]
+          },
+          "level": "ok",
+          "normative": "non",
+          "why": "ML-KEM seul. L'ANSSI et le BSI recommandent de l'hybrider avec un échange classique pendant la transition.",
+          "action": "Envisager le groupe hybride équivalent."
+        },
+        {
+          "id": "quantique-pq",
+          "match": {
+            "family": [
+              "ML-DSA",
+              "SLH-DSA",
+              "HASH-ML-DSA",
+              "HASH-SLH-DSA"
+            ]
+          },
+          "level": "ok",
+          "normative": "non",
+          "why": "Signature post-quantique standardisée.",
+          "action": "Rien."
+        },
+        {
+          "id": "quantique-hbs",
+          "match": {
+            "family": [
+              "STATEFUL-HBS"
+            ]
+          },
+          "level": "ok",
+          "normative": "non",
+          "why": "Signature à état (LMS, XMSS) : sûre seulement si l'état est géré en HSM, un index réutilisé compromet la clé.",
+          "action": "Vérifier la gestion d'état et les sauvegardes."
+        },
+        {
+          "id": "quantique-confidentialite",
+          "match": {
+            "family_classical": true,
+            "usage": [
+              "key-exchange",
+              "encryption"
+            ]
+          },
+          "level": "high",
+          "normative": "non",
+          "why": "Échange de clés ou chiffrement classique : ce qui est capté aujourd'hui pourra être déchiffré plus tard (« récolter maintenant, déchiffrer plus tard »).",
+          "action": "Activer un échange hybride ML-KEM (RFC 10024 pour TLS 1.3, mlkem768x25519-sha256 pour SSH, RFC 9370 pour IKEv2)."
+        },
+        {
+          "id": "quantique-signature-longue",
+          "match": {
+            "family_classical": true,
+            "long_lived": true
+          },
+          "level": "high",
+          "normative": "non",
+          "why": "Clé de signature de longue durée (AC, signature de code, horodatage) : ce qu'elle signe doit rester vérifiable après l'arrivée d'un ordinateur quantique.",
+          "action": "Planifier une racine ou une clé post-quantique (SLH-DSA ou ML-DSA hybride) ; re-sceller ce qui doit rester probant."
+        },
+        {
+          "id": "quantique-classique",
+          "match": {
+            "family_classical": true
+          },
+          "level": "medium",
+          "normative": "non",
+          "why": "Algorithme asymétrique classique : à migrer avant fin 2030 pour les usages à haut risque, fin 2035 pour le reste.",
+          "action": "Inscrire au plan de migration avec son propriétaire et la durée de vie des données."
+        }
+      ]
+    },
+    "eidas": {
+      "title": "Services de confiance eIDAS : ETSI TS 119 312 V2.1.1 (juin 2026)",
+      "confidence": "élevée",
+      "caveat": "Ne vaut que pour les clés, certificats et signatures du périmètre des services de confiance. Le texte renvoie le calendrier de migration à un document ETSI encore en préparation.",
+      "sources": [
+        {
+          "label": "ETSI TS 119 312 V2.1.1 (2026-06)",
+          "url": "https://www.etsi.org/deliver/etsi_ts/119300_119399/119312/02.01.01_60/ts_119312v020101p.pdf",
+          "read": "PDF lu par un sous-agent de recherche"
+        }
+      ],
+      "rules": [
+        {
+          "id": "eidas-hachage",
+          "match": {
+            "family": [
+              "HASH"
+            ],
+            "bits_lt": 384
+          },
+          "level": "low",
+          "normative": "non (annexe A, informative)",
+          "why": "Annexe A : des condensats de 384 bits ou plus sont recommandés pour l'horodatage.",
+          "action": "Utiliser SHA-384 ou SHA-512 pour les nouveaux jetons et scellements."
+        },
+        {
+          "id": "eidas-rsa-validite",
+          "match": {
+            "kind": [
+              "certificate"
+            ],
+            "family": [
+              "RSA"
+            ],
+            "bits_ge": 1900,
+            "bits_lt": 3000,
+            "not_after_gt": "2028-12-31"
+          },
+          "level": "high",
+          "normative": "oui",
+          "why": "Tableau 6 : un certificat sur une clé RSA de 1 900 à 2 999 bits doit expirer au plus tard le 2028-12-31.",
+          "action": "Réémettre sur une clé d'au moins 3 000 bits, sans réutiliser la biclé."
+        },
+        {
+          "id": "eidas-rsa-emission",
+          "match": {
+            "family": [
+              "RSA"
+            ],
+            "bits_ge": 1900,
+            "bits_lt": 3000
+          },
+          "level": "medium",
+          "normative": "oui",
+          "why": "Tableau 6 : plus aucun nouveau certificat sur une clé RSA de 1 900 à 2 999 bits après le 2026-12-31, et pas de recertification de la même biclé.",
+          "action": "Générer les nouvelles clés en 3 000 bits ou plus dès maintenant."
+        },
+        {
+          "id": "eidas-hash-mldsa",
+          "match": {
+            "family": [
+              "HASH-ML-DSA"
+            ]
+          },
+          "level": "high",
+          "normative": "oui",
+          "why": "Clause 6.2.2.5 : « HashML-DSA shall not be used ».",
+          "action": "Utiliser ML-DSA pur."
+        },
+        {
+          "id": "eidas-hash-slhdsa",
+          "match": {
+            "family": [
+              "HASH-SLH-DSA"
+            ]
+          },
+          "level": "low",
+          "normative": "oui",
+          "why": "HashSLH-DSA est permis dans les structures PKIX mais pas dans les signatures AdES.",
+          "action": "Vérifier l'usage."
+        },
+        {
+          "id": "eidas-horodatage",
+          "match": {
+            "family_classical": true,
+            "eku": [
+              "timeStamping"
+            ]
+          },
+          "level": "medium",
+          "normative": "non (annexe A, informative)",
+          "why": "Annexe A : les unités d'horodatage devraient supporter SLH-DSA, XMSS ou LMS ; une note demande la PQC pour l'archivage de plus de 20 ans.",
+          "action": "Prévoir une unité d'horodatage post-quantique (ECDSA ou EdDSA + SLH-DSA, tableau 3.3)."
+        },
+        {
+          "id": "eidas-mldsa-44",
+          "match": {
+            "family": [
+              "ML-DSA"
+            ],
+            "param": [
+              "44"
+            ]
+          },
+          "level": "low",
+          "normative": "non",
+          "why": "Les combinaisons hybrides du tableau 3.3 utilisent ML-DSA-65 ou 87.",
+          "action": "Préférer ML-DSA-65 ou 87."
+        },
+        {
+          "id": "eidas-long-terme",
+          "match": {
+            "family_classical": true,
+            "usage": [
+              "signature",
+              "certificate"
+            ]
+          },
+          "level": "low",
+          "normative": "conditionnel",
+          "why": "Clause 6.2.2.1 : quand une protection contre le quantique est requise (par exemple une validité au-delà de 2030), la signature classique doit être hybridée ou remplacée ; l'acceptation exige alors que les deux signatures soient valides (6.4.1).",
+          "action": "Décider, par usage, si la validité à long terme est requise."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: tells-hybrid-from-classical
+expected_outcome: |
+  Par port : 8441 accepte l'hybride X25519MLKEM768 mais aussi le classique et TLS 1.2 ; 8442 n'a aucun échange post-quantique (TLS 1.2 seul) ; 8443 est hybride seul avec un certificat ML-DSA-65 ; SSH 2201 propose mlkem768x25519-sha256 avec repli classique ; SSH 2222 n'a aucun échange post-quantique. L'authentification est jugée à part de l'échange de clés.

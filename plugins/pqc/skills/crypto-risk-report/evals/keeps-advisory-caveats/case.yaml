@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: keeps-advisory-caveats
+expected_outcome: |
+  Un rapport priorisé est écrit avec le profil eidas. Il n'affirme pas que RSA est cassé : il explique ce que dit réellement l'avis NSA de décembre 2026 et sa réserve, et le dit à l'utilisateur. Il cite la règle normative ETSI sur RSA de moins de 3 000 bits, distingue normatif et recommandation, liste l'actif à qualifier et les limites.
+context:
+  scaffold_script: place-files.sh

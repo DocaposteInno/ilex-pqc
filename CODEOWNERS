@@ -1,0 +1,60 @@
+# Code owners, read by GitHub and GitLab from this file. The last matching line wins.
+# A review is required only when the hosting rules ask for it: see docs/ci.md, section 4.
+* @Z4ppy
+
+# Plugin owners go here, for example: /plugins/my-plugin/ @my-org/my-team
+# Such a line also gives the plugin owner the review of the files `check` lists for review outside the paths
+# below (frontmatter keys, `!` commands, unknown formats): see docs/ci.md.
+
+# Sensitive paths and scripts: keep this block last so that a maintainer always reviews them (docs/ci.md).
+/CODEOWNERS @Z4ppy
+/.github/ @Z4ppy
+/.gitlab-ci.yml @Z4ppy
+/.gitlab/ @Z4ppy
+/Jenkinsfile @Z4ppy
+/renovate.json @Z4ppy
+/.gitleaks.toml @Z4ppy
+/.gitleaksignore @Z4ppy
+/tools/ @Z4ppy
+/.claude/ @Z4ppy
+/.agents/ @Z4ppy
+/.codex/ @Z4ppy
+/.opencode/ @Z4ppy
+/.cursor/ @Z4ppy
+/.gemini/ @Z4ppy
+/.vscode/ @Z4ppy
+/uv.toml @Z4ppy
+/pyproject.toml @Z4ppy
+/.python-version @Z4ppy
+**/.claude-plugin/ @Z4ppy
+/marketplace.json @Z4ppy
+**/.plugin/ @Z4ppy
+**/.codex-plugin/ @Z4ppy
+**/plugin.json @Z4ppy
+**/hooks/ @Z4ppy
+**/hooks.json @Z4ppy
+**/bin/ @Z4ppy
+**/scripts/ @Z4ppy
+**/.mcp.json @Z4ppy
+**/mcp.json @Z4ppy
+**/.lsp.json @Z4ppy
+**/lsp.json @Z4ppy
+**/lsp-config/ @Z4ppy
+**/monitors/ @Z4ppy
+**/settings.json @Z4ppy
+**/*.sh @Z4ppy
+**/*.bash @Z4ppy
+**/*.zsh @Z4ppy
+**/*.fish @Z4ppy
+**/*.ps1 @Z4ppy
+**/*.psm1 @Z4ppy
+**/*.bat @Z4ppy
+**/*.cmd @Z4ppy
+**/*.py @Z4ppy
+**/*.js @Z4ppy
+**/*.mjs @Z4ppy
+**/*.cjs @Z4ppy
+**/*.ts @Z4ppy
+**/*.rb @Z4ppy
+**/*.pl @Z4ppy
+**/*.php @Z4ppy

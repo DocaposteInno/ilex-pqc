@@ -1,0 +1,24 @@
+{
+  "systems": [
+    {
+      "name": "Portail client",
+      "match": ["portail.example.org:443", "services/portail/"],
+      "product": "nginx 1.29.8, OpenSSL 3.5.5",
+      "owner": "Équipe plateforme",
+      "criticality": "haute",
+      "exposure": "external",
+      "data_lifetime_years": 10,
+      "path": ""
+    },
+    {
+      "name": "Bastion d'administration",
+      "match": ["bastion.example.org:22"],
+      "product": "OpenSSH 10.0",
+      "owner": "Équipe exploitation",
+      "criticality": "moyenne",
+      "exposure": "internal",
+      "data_lifetime_years": 1,
+      "path": ""
+    }
+  ]
+}

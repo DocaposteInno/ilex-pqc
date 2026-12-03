@@ -1,0 +1,22 @@
+Public Key Object; EC  EC_POINT 256 bits
+  EC_POINT:   044104decae894eb6b475dfa60ff1538762a24469c0a243d3a1adca9bcd63abe9c5c329623dfeb7bab99cd60f2a60464dfe5d7fe9791bc60a52420a3a5ff28c307f5c1
+  EC_PARAMS:  06082a8648ce3d030107 (OID 1.2.840.10045.3.1.7)
+  label:      ec-key
+  Usage:      encrypt, verify, verifyRecover, wrap, derive
+  Access:     local
+  uri:        pkcs11:model=SoftHSM%20v2;manufacturer=SoftHSM%20project;serial=0000;token=t;object=ec-key;type=public
+Private Key Object; RSA 
+  label:      sign-rsa
+  Usage:      decrypt, sign, signRecover, unwrap
+  Access:     sensitive, always sensitive, never extractable, local
+  uri:        pkcs11:model=SoftHSM%20v2;manufacturer=SoftHSM%20project;serial=0000;token=t;object=sign-rsa;type=private
+Private Key Object; EC
+  label:      ec-key
+  Usage:      decrypt, sign, signRecover, unwrap, derive
+  Access:     sensitive, always sensitive, never extractable, local
+  uri:        pkcs11:model=SoftHSM%20v2;manufacturer=SoftHSM%20project;serial=0000;token=t;object=ec-key;type=private
+Public Key Object; RSA 2048 bits
+  label:      sign-rsa
+  Usage:      encrypt, verify, verifyRecover, wrap
+  Access:     local
+  uri:        pkcs11:model=SoftHSM%20v2;manufacturer=SoftHSM%20project;serial=0000;token=t;object=sign-rsa;type=public

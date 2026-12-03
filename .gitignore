@@ -1,0 +1,33 @@
+# La skill d'administration (.claude/skills) et l'index .claude-plugin sont versionnés.
+# .agents/ : aucune copie de la skill d'administration, qui ferait doublon (chargée deux fois ou masquée).
+.venv/
+.cache/
+.local/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+apm_modules/
+node_modules/
+apm.lock.yaml
+build/
+.DS_Store
+.claude/*
+!.claude/skills/
+.agents/
+.codex/
+.opencode/
+.cursor/
+.gemini/
+.github/agents/
+.github/instructions/
+.github/prompts/
+.github/copilot-instructions.md
+.env
+.env.*
+!.env.example
+*.sarif
+
+# Personal instruction overrides are not team policy.
+CLAUDE.local.md
+AGENTS.override.md

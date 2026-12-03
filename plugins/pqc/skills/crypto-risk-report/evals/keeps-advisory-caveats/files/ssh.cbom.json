@@ -1,0 +1,634 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "serialNumber": "urn:uuid:80c99f55-c3b4-4738-80eb-28e5cc315577",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-03T13:46:27Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "crypto-audit-host/probe_ssh",
+          "version": "0.1.0"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "name": "demo.example:2201,demo.example:2222",
+      "bom-ref": "target"
+    }
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-030124b14173c1a6",
+      "name": "DH-group14",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "group14"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "demo.example:2222",
+            "additionalContext": "échange de clés diffie-hellman-group14-sha256 (préférence serveur n° 2 sur 2)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "DH"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "group14"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "2048"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "protocol"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "ssh"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:exposure",
+          "value": "internal"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-745225f891ca94b0",
+      "name": "ECDH-Curve25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "Curve25519"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "demo.example:2201",
+            "additionalContext": "échange de clés curve25519-sha256 (préférence serveur n° 4 sur 8)"
+          },
+          {
+            "location": "demo.example:2201",
+            "additionalContext": "échange de clés curve25519-sha256@libssh.org (préférence serveur n° 5 sur 8)"
+          },
+          {
+            "location": "demo.example:2222",
+            "additionalContext": "échange de clés curve25519-sha256 (préférence serveur n° 1 sur 2)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "ECDH"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "Curve25519"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "255"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "protocol"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "ssh"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:exposure",
+          "value": "internal"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-bd08840514b4e5e3",
+      "name": "ECDH-P-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "P-256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "demo.example:2201",
+            "additionalContext": "échange de clés ecdh-sha2-nistp256 (préférence serveur n° 6 sur 8)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "ECDH"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "P-256"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "256"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "protocol"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "ssh"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:exposure",
+          "value": "internal"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-a61086e14bc97495",
+      "name": "ECDH-P-384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "P-384"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "demo.example:2201",
+            "additionalContext": "échange de clés ecdh-sha2-nistp384 (préférence serveur n° 7 sur 8)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "ECDH"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "P-384"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "384"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "protocol"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "ssh"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:exposure",
+          "value": "internal"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-9bfa017cbfd0f32d",
+      "name": "ECDH-P-521",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "P-521"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "demo.example:2201",
+            "additionalContext": "échange de clés ecdh-sha2-nistp521 (préférence serveur n° 8 sur 8)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "ECDH"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "P-521"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "521"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "protocol"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "ssh"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:exposure",
+          "value": "internal"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-74e744c4cea33202",
+      "name": "ECDSA-P-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "P-256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "demo.example:2201",
+            "additionalContext": "clé d'hôte ecdsa-sha2-nistp256"
+          },
+          {
+            "location": "demo.example:2222",
+            "additionalContext": "clé d'hôte ecdsa-sha2-nistp256"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "ECDSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "P-256"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "256"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "signature"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "protocol"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "ssh"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:exposure",
+          "value": "internal"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-129edd3101247ffa",
+      "name": "EdDSA-Ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "Ed25519"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "demo.example:2201",
+            "additionalContext": "clé d'hôte ssh-ed25519"
+          },
+          {
+            "location": "demo.example:2222",
+            "additionalContext": "clé d'hôte ssh-ed25519"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "EdDSA"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "Ed25519"
+        },
+        {
+          "name": "ilex:pqc:bits",
+          "value": "255"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "signature"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "protocol"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "ssh"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:exposure",
+          "value": "internal"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-fb30cbcf58c7884d",
+      "name": "HYBRID-KEM-mlkem768x25519-sha256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "mlkem768x25519-sha256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "demo.example:2201",
+            "additionalContext": "échange de clés mlkem768x25519-sha256 (préférence serveur n° 1 sur 8)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "HYBRID-KEM"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "mlkem768x25519-sha256"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "protocol"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "ssh"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:exposure",
+          "value": "internal"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-7d4d41c21b68015c",
+      "name": "HYBRID-KEM-sntrup761x25519-sha512",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "sntrup761x25519-sha512"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "demo.example:2201",
+            "additionalContext": "échange de clés sntrup761x25519-sha512 (préférence serveur n° 2 sur 8)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "HYBRID-KEM"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "sntrup761x25519-sha512"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "protocol"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "ssh"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:note",
+          "value": "sntrup761 : hors standards NIST"
+        },
+        {
+          "name": "ilex:pqc:exposure",
+          "value": "internal"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-39affa603ad64f3c",
+      "name": "HYBRID-KEM-sntrup761x25519-sha512@openssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "sntrup761x25519-sha512@openssh.com"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "demo.example:2201",
+            "additionalContext": "échange de clés sntrup761x25519-sha512@openssh.com (préférence serveur n° 3 sur 8)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "HYBRID-KEM"
+        },
+        {
+          "name": "ilex:pqc:param",
+          "value": "sntrup761x25519-sha512@openssh.com"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "key-exchange"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "protocol"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "ssh"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:note",
+          "value": "sntrup761 : hors standards NIST"
+        },
+        {
+          "name": "ilex:pqc:exposure",
+          "value": "internal"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-8118ff20d01cee7e",
+      "name": "RSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "demo.example:2201",
+            "additionalContext": "clé d'hôte rsa-sha2-512"
+          },
+          {
+            "location": "demo.example:2201",
+            "additionalContext": "clé d'hôte rsa-sha2-256"
+          },
+          {
+            "location": "demo.example:2222",
+            "additionalContext": "clé d'hôte rsa-sha2-512"
+          },
+          {
+            "location": "demo.example:2222",
+            "additionalContext": "clé d'hôte rsa-sha2-256"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "ilex:pqc:family",
+          "value": "RSA"
+        },
+        {
+          "name": "ilex:pqc:usage",
+          "value": "signature"
+        },
+        {
+          "name": "ilex:pqc:kind",
+          "value": "protocol"
+        },
+        {
+          "name": "ilex:pqc:source",
+          "value": "ssh"
+        },
+        {
+          "name": "ilex:pqc:context",
+          "value": "prod"
+        },
+        {
+          "name": "ilex:pqc:exposure",
+          "value": "internal"
+        }
+      ]
+    }
+  ]
+}

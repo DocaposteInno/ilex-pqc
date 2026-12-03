@@ -1,0 +1,26 @@
+{
+  "name": "ilex-pqc",
+  "owner": {
+    "name": "DocaposteInno"
+  },
+  "metadata": {
+    "description": "Skills d'audit et de migration post-quantique : inventaire cryptographique du code, des serveurs et des certificats, rapport de risque, remédiation."
+  },
+  "plugins": [
+    {
+      "name": "pqc",
+      "source": "./plugins/pqc",
+      "description": "Migration post-quantique : inventaire cryptographique du code, des serveurs (TLS, SSH, configurations) et des certificats, clés et HSM ; rapport de risque sourcé (alerte NSA de décembre 2026, calendrier quantique, eIDAS) ; remédiation mesurée avant et après.",
+      "tags": [
+        "post-quantum",
+        "pqc",
+        "cryptography",
+        "cbom",
+        "audit",
+        "tls",
+        "ssh",
+        "pki"
+      ]
+    }
+  ]
+}
