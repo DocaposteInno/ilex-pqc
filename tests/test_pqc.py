@@ -355,7 +355,8 @@ class Assess(unittest.TestCase):
             pqclib.finding(pqclib._asset("RSA", "3072", 3072), source="test", location="x", usage="signature"),
         ], "socle,alerte-2026-12,quantique,eidas")
         level = {k: v["level"] for k, v in assets.items()}
-        self.assertEqual(level[("HYBRID-KEM", "X25519MLKEM768", "key-exchange")], "ok")
+        # Hybride sur ML-KEM-768 : protège du quantique, mais sous la cible ML-KEM-1024 de l'avis.
+        self.assertEqual(level[("HYBRID-KEM", "X25519MLKEM768", "key-exchange")], "low")
         self.assertEqual(level[("ECDH", "Curve25519", "key-exchange")], "high")
         self.assertEqual(level[("ECDSA", "P-256", "signature")], "high")
         self.assertEqual(level[("RSA", "1024", "signature")], "critical")
@@ -460,6 +461,174 @@ class Compare(unittest.TestCase):
             self.assertEqual(result["bilan"]["corrigé"], 1)
             self.assertEqual(result["bilan"]["inchangé"], 1)
             self.assertEqual(result["protection ajoutée"][0]["actif"], "HYBRID-KEM-X25519MLKEM768")
+
+
+def _pcap(path, flows):
+    """Écrit un pcap IPv4 brut : flows = [(source, port, destination, port, octets)]."""
+    def ip(addr):
+        return bytes(int(x) for x in addr.split("."))
+    with open(path, "wb") as fh:
+        fh.write(struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 101))
+        for src, sport, dst, dport, data in flows:
+            tcp = struct.pack(">HHIIBBHHH", sport, dport, 1000, 0, 5 << 4, 0x18, 65535, 0, 0) + data
+            packet = struct.pack(">BBHHHBBH", 0x45, 0, 20 + len(tcp), 0, 0, 64, 6, 0) + ip(src) + ip(dst) + tcp
+            fh.write(struct.pack("<IIII", 0, 0, len(packet), len(packet)) + packet)
+
+
+def _record(kind, body):
+    return struct.pack(">BHH", kind, 0x0303, len(body)) + body
+
+
+def _server_hello(group, retry=False):
+    random = bytes.fromhex("cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c") if retry else b"\x11" * 32
+    ext = struct.pack(">HHH", 43, 2, 0x0304) + struct.pack(">HHH", 51, 2, group)
+    body = b"\x03\x03" + random + b"\x00" + b"\x13\x02" + b"\x00" + struct.pack(">H", len(ext)) + ext
+    return _record(22, b"\x02" + len(body).to_bytes(3, "big") + body)
+
+
+class Recette011(unittest.TestCase):
+    """Défauts relevés par la recette de la version 0.1.0."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = self._tmp.name
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def write(self, rel, text):
+        path = os.path.join(self.tmp, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        return path
+
+    def test_pcap_reads_session_after_hello_retry(self):
+        hello = _record(22, b"\x01\x00\x00\x02\x03\x03")
+        retried = _server_hello(29, retry=True) + _record(20, b"\x01") + _server_hello(29) + _record(23, b"\x00" * 30)
+        direct = _server_hello(4588) + _record(20, b"\x01") + _record(23, b"\x00" * 30)
+        truncated = _server_hello(29, retry=True) + _record(20, b"\x01")
+        capture = os.path.join(self.tmp, "c.pcap")
+        _pcap(capture, [("192.0.2.31", 50001, "192.0.2.1", 443, hello), ("192.0.2.1", 443, "192.0.2.31", 50001, retried),
+                        ("192.0.2.32", 50002, "192.0.2.1", 443, hello), ("192.0.2.1", 443, "192.0.2.32", 50002, direct),
+                        ("192.0.2.33", 50003, "192.0.2.1", 443, hello), ("192.0.2.1", 443, "192.0.2.33", 50003, truncated)])
+        code, stdout, stderr = run("crypto-audit-host", "scan_pcap.py", capture, "--out", os.path.join(self.tmp, "o.json"))
+        self.assertEqual(code, 0, stderr)
+        summary = json.loads(stdout)
+        self.assertEqual((summary["sessions_lues"], summary["sessions_sans_post_quantique"]), (2, 1))
+        self.assertEqual(summary["clients_sans_post_quantique"], {"192.0.2.31": 1})
+        self.assertEqual(summary["sessions_avec_nouvelle_tentative"], {"192.0.2.1:443": 1})
+        self.assertEqual(summary["sessions_non_lues"], 1)
+
+    def test_code_scan_reports_key_files(self):
+        self.write("repo/conf/leaked.key", "-----BEGIN RSA PRIVATE KEY-----\nAAAA\n-----END RSA PRIVATE KEY-----\n")
+        self.write("repo/conf/store.p12", "binaire")
+        self.write("repo/src/c.py", "c = Cipher(algorithms.AES(k), modes.ECB())\n")
+        code, stdout, stderr = run("crypto-inventory-code", "scan_code.py", os.path.join(self.tmp, "repo"),
+                                   "--out", os.path.join(self.tmp, "o.json"))
+        self.assertEqual(code, 0, stderr)
+        summary = json.loads(stdout)
+        self.assertEqual(summary["fichiers_de_clés_et_certificats"]["exemples"], ["conf/leaked.key", "conf/store.p12"])
+        hints = {(h["location"], h["hint"].split(" :")[0]) for h in summary["indices"]}
+        self.assertIn(("conf/leaked.key", "Clé privée dans le dépôt"), hints)
+        self.assertIn(("src/c.py", "Mode ECB"), hints)
+        code, stdout, stderr = run("crypto-inventory-code", "scan_code.py", os.path.join(self.tmp, "repo", "src", "c.py"),
+                                   "--out", os.path.join(self.tmp, "o2.json"))
+        self.assertEqual((code, json.loads(stdout)["fichiers_lus"]), (0, 1), stderr)
+
+    def test_config_removals_and_openssl_groups(self):
+        self.write("etc/sshd_config", "KexAlgorithms -curve25519-sha256,ecdh-sha2-nistp384\n"
+                                      "HostKeyAlgorithms +ssh-rsa\nCiphers ^aes256-gcm@openssh.com\n")
+        self.write("etc/nginx.conf", "server {\n  ssl_conf_command Groups *X25519MLKEM768/X25519:-secp521r1;\n"
+                                     "  ssl_ciphers ECDHE-RSA-AES128-GCM-SHA256:!3DES:HIGH;\n}\n")
+        self.write("etc/swanctl.conf", "proposals = aes128-sha256-x25519\n")
+        out = os.path.join(self.tmp, "o.json")
+        code, stdout, stderr = run("crypto-audit-host", "scan_configs.py", os.path.join(self.tmp, "etc"), "--out", out)
+        self.assertEqual(code, 0, stderr)
+        summary = json.loads(stdout)
+        found = names(out)
+        self.assertNotIn("ECDH-P-384", found)   # retiré par le préfixe « - »
+        self.assertNotIn("ECDH-P-521", found)   # retiré de la liste OpenSSL
+        self.assertNotIn("3DES", found)
+        self.assertIn("Directive de retrait", " ".join(h["hint"] for h in summary["indices"]))
+        self.assertEqual(found.count("ECDH-Curve25519"), 1)
+        for name in ("HYBRID-KEM-X25519MLKEM768", "RSA", "AES-256", "AES-128"):
+            self.assertIn(name, found)
+        with open(out, encoding="utf-8") as fh:
+            where = {c["name"]: [o["location"].rsplit("/", 1)[1] for o in c["evidence"]["occurrences"]]
+                     for c in json.load(fh)["components"]}
+        self.assertEqual(where["ECDH-Curve25519"], ["nginx.conf", "swanctl.conf"])
+        self.assertEqual(where["AES-128"], ["nginx.conf", "swanctl.conf"])
+
+    def assess(self, findings, *args):
+        src = os.path.join(self.tmp, "in.cbom.json")
+        pqclib.write_json(pqclib.to_cbom(findings, tool="t", target="t"), src)
+        out = os.path.join(self.tmp, "r")
+        code, stdout, stderr = run("crypto-risk-report", "assess.py", src, "--out-dir", out, *args)
+        self.assertEqual(code, 0, stderr)
+        with open(os.path.join(out, "rapport.json"), encoding="utf-8") as fh:
+            report = json.load(fh)
+        with open(os.path.join(out, "rapport.md"), encoding="utf-8") as fh:
+            return report, fh.read()
+
+    def test_registry_matches_whole_words(self):
+        kex = pqclib.classify("curve25519-sha256")
+        reg = self.write("reg.json", json.dumps({"systems": [{"name": "SSH22", "match": ["127.0.0.1:22"]}]}))
+        report, _ = self.assess([pqclib.finding(kex, source="ssh", location="127.0.0.1:2222"),
+                                 pqclib.finding(kex, source="ssh", location="127.0.0.1:22")], "--registry", reg)
+        systems = {o["location"]: o["system"] for a in report["assets"] for o in a["occurrences"]}
+        self.assertEqual(systems, {"127.0.0.1:2222": None, "127.0.0.1:22": "SSH22"})
+
+    def test_expired_certificate_and_overlapping_roots(self):
+        cert = {"not_after": "2020-01-02", "subject": "CN=vieux", "ca": False, "eku": [], "self_signed": True, "sha256": "a"}
+        kex = pqclib.classify("prime256v1")
+        report, text = self.assess([
+            pqclib.finding(pqclib._asset("RSA", "2048", 2048), source="pki", location="c.pem", usage="certificate",
+                           kind="certificate", extra=cert),
+            pqclib.finding(kex, source="config", location="conf/nginx.conf", line=7, usage="key-exchange"),
+            pqclib.finding(kex, source="config", location="banc/depot/conf/nginx.conf", line=7, usage="key-exchange"),
+            pqclib.finding(kex, source="config", location="autre/nginx.conf", line=7, usage="key-exchange")])
+        self.assertEqual(report["expired_certificates"], 1)
+        self.assertIn("## Certificats échus", text)
+        self.assertIn("ÉCHU depuis le 2020-01-02", text)
+        places = [o["location"] for a in report["assets"] if a.get("param") == "P-256" for o in a["occurrences"]]
+        self.assertEqual(sorted(places), ["autre/nginx.conf", "banc/depot/conf/nginx.conf"])
+
+    def test_assess_errors_are_messages(self):
+        bad = self.write("bad.json", "{pas du json")
+        for path, word in ((os.path.join(self.tmp, "absent.json"), "illisible"), (bad, "JSON valide")):
+            code, _, stderr = run("crypto-risk-report", "assess.py", path, "--out-dir", os.path.join(self.tmp, "r"))
+            self.assertNotEqual(code, 0)
+            self.assertIn(word, stderr)
+            self.assertNotIn("Traceback", stderr)
+        empty = self.write("vide.json", json.dumps({"bomFormat": "CycloneDX", "components": []}))
+        code, _, stderr = run("crypto-risk-report", "assess.py", empty, "--out-dir", os.path.join(self.tmp, "r"))
+        self.assertEqual(code, 0)
+        self.assertIn("aucun actif", stderr)
+
+    def test_foreign_signature_keeps_its_hash(self):
+        src = self.write("ext.json", json.dumps({"bomFormat": "CycloneDX", "components": [
+            {"type": "cryptographic-asset", "name": "SHA1withRSA", "cryptoProperties": {"assetType": "algorithm"}}]}))
+        code, _, stderr = run("crypto-risk-report", "assess.py", src, "--out-dir", os.path.join(self.tmp, "r"))
+        self.assertEqual(code, 0, stderr)
+        with open(os.path.join(self.tmp, "r", "rapport.json"), encoding="utf-8") as fh:
+            self.assertEqual(sorted(a["family"] for a in json.load(fh)["assets"]), ["HASH", "RSA"])
+
+    def test_compare_keeps_ports_apart(self):
+        def report(levels):
+            return {"assets": [{"family": "ECDH", "param": "Curve25519", "usage": "key-exchange", "source": "trafic",
+                                "level": level, "hits": [{"rule": "r"}], "occurrences": [{"location": where}]}
+                               for where, level in levels.items()] +
+                              [{"family": "HYBRID-KEM", "param": "X25519MLKEM768", "usage": "key-exchange",
+                                "source": "trafic", "level": "low", "hits": [{"rule": "r"}],
+                                "occurrences": [{"location": "srv:443"}]}][:len(levels) - 1]}
+        before = self.write("b.json", json.dumps(report({"srv:443": "high", "srv:4443": "high"})))
+        after = self.write("a.json", json.dumps(report({"srv:4443": "high"})))
+        code, stdout, _ = run("crypto-remediate", "compare.py", before, after)
+        result = json.loads(stdout)
+        self.assertEqual((code, result["code_de_retour"]), (0, 0))
+        self.assertEqual([x["où"] for x in result["corrigé"]], ["srv:443"])
+        self.assertEqual([x["où"] for x in result["inchangé"]], ["srv:4443"])
 
 
 if __name__ == "__main__":

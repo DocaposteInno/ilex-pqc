@@ -1,7 +1,7 @@
 # Table de gravité : contenu, sources et révision
 
 À lire à l'étape 4. La table est le fichier `data/severity.json` ; ce document dit comment la lire et
-la tenir à jour. Version décrite : 2026-12-03.
+la tenir à jour. Version décrite : 2026-12-03.1.
 
 ## Sommaire
 

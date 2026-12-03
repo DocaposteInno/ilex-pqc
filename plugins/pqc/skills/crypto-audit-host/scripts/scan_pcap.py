@@ -152,8 +152,10 @@ def tls_handshakes(stream: bytes):
             break
         if kind == 22:
             buf += stream[pos + 5:pos + 5 + length]
-        elif kind in (20, 23):
+        elif kind == 23 or (kind == 20 and not _only_retry(buf)):
             break  # la suite est chiffrée
+        # Après un HelloRetryRequest, le serveur envoie un ChangeCipherSpec de compatibilité
+        # puis son vrai ServerHello, encore en clair : on continue la lecture.
         pos += 5 + length
     messages, pos = [], 0
     while pos + 4 <= len(buf):
@@ -161,6 +163,17 @@ def tls_handshakes(stream: bytes):
         messages.append((buf[pos], buf[pos + 4:pos + 4 + size]))
         pos += 4 + size
     return messages
+
+
+HRR_RANDOM = bytes.fromhex("cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c")
+
+
+def _only_retry(buf: bytes) -> bool:
+    """Vrai si la poignée de main lue jusqu'ici ne contient qu'un HelloRetryRequest."""
+    if len(buf) < 38 or buf[0] != 2:
+        return False
+    size = int.from_bytes(buf[1:4], "big")
+    return buf[6:38] == HRR_RANDOM and len(buf) <= 4 + size
 
 
 def parse_server_hello(body: bytes) -> dict:
@@ -186,12 +199,14 @@ def parse_server_hello(body: bytes) -> dict:
 
 def tls_session(server_stream: bytes):
     """Demi-flux du serveur -> session TLS observée, ou None."""
-    hello, certs, kex_group = None, [], None
+    hello, certs, kex_group, retried = None, [], None, None
     for kind, body in tls_handshakes(server_stream):
         try:
             if kind == 2:
                 parsed = parse_server_hello(body)
-                if not parsed["retry"]:
+                if parsed["retry"]:
+                    retried = parsed["group"]
+                elif hello is None:
                     hello = parsed
             elif kind == 11 and hello and hello["version"] < 0x0304:
                 pos = 3
@@ -216,7 +231,7 @@ def tls_session(server_stream: bytes):
     else:
         group = None
     return {"version": VERSIONS.get(hello["version"], hex(hello["version"])), "suite": suite,
-            "group": group, "certs": certs}
+            "group": group, "certs": certs, "retry": retried is not None}
 
 
 def ssh_kexinit(stream: bytes):
@@ -250,11 +265,17 @@ def analyse(paths: list):
     sessions: collections.Counter = collections.Counter()
     clients: dict = collections.defaultdict(collections.Counter)
     certs: dict = {}
+    unread: collections.Counter = collections.Counter()
+    retries: collections.Counter = collections.Counter()
     for (src, dst), data in flows.items():
         server = f"{src[0]}:{src[1]}"
         if data[:1] == b"\x16":
             session = tls_session(data)
+            if session is None and data[5:6] == b"\x02":
+                unread[server] += 1  # un ServerHello est là, mais la session n'a pas pu être lue
             if session:
+                if session["retry"]:
+                    retries[server] += 1
                 key = (server, "tls", session["version"], session["group"], session["suite"])
                 sessions[key] += 1
                 clients[key][dst[0]] += 1
@@ -266,7 +287,7 @@ def analyse(paths: list):
                 key = (server, "ssh", "SSH 2", first_common(theirs[0], mine[0]), first_common(theirs[3], mine[3]))
                 sessions[key] += 1
                 clients[key][dst[0]] += 1
-    return sessions, clients, certs, len(flows)
+    return sessions, clients, certs, len(flows), unread, retries
 
 
 def main(argv=None):
@@ -276,7 +297,7 @@ def main(argv=None):
     parser.add_argument("--exposure", choices=["external", "internal"], default="internal")
     args = parser.parse_args(argv)
     try:
-        sessions, clients, certs, flow_count = analyse(args.captures)
+        sessions, clients, certs, flow_count, unread, retries = analyse(args.captures)
     except (OSError, ValueError) as exc:
         print(json.dumps({"erreur": str(exc)}, ensure_ascii=False))
         return 3
@@ -314,10 +335,15 @@ def main(argv=None):
     classical = sum(r["sessions"] for r in rows if not r["post_quantique"])
     print(json.dumps({
         "cbom": args.out, "flux_tcp": flow_count, "sessions_lues": total,
+        "sessions_non_lues": sum(unread.values()), "sessions_non_lues_par_serveur": dict(unread),
+        "sessions_avec_nouvelle_tentative": dict(retries),
         "sessions_sans_post_quantique": classical,
         "clients_sans_post_quantique": dict(sum((collections.Counter(r["clients"]) for r in rows if not r["post_quantique"]),
                                                 collections.Counter()).most_common(50)),
         "par_serveur": rows,
+        "lecture": "sessions_non_lues : réponse du serveur présente mais tronquée ou illisible, à recapturer. "
+                   "sessions_avec_nouvelle_tentative : le serveur a refusé le premier groupe du client "
+                   "(HelloRetryRequest), signe fréquent d'un client hybride face à un serveur classique.",
         "limites": "Seul le début en clair de chaque session est lu ; QUIC, IPsec et les sessions dont la capture "
                    "n'a pas le début ne sont pas vus. En TLS 1.3, les certificats sont chiffrés : les sonder.",
     }, indent=2, ensure_ascii=False))

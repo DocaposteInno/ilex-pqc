@@ -152,10 +152,12 @@ GENERIC = [
      "near": r"\"crv\"\s*:\s*\"([^\"]+)\""},
     {"id": "ssh-public-key", "re": r"(?<![\w-])(?P<alg>ssh-rsa|ssh-dss|ssh-ed25519|ecdsa-sha2-nistp\d{3})\s+AAAA", "usage": SIG, "kind": "key"},
     {"id": "pem-private-key", "re": r"-----BEGIN (?P<alg>RSA|EC|DSA) PRIVATE KEY-----", "kind": "key"},
-    {"id": "pem-private-key-opaque", "re": r"-----BEGIN (?:OPENSSH |ENCRYPTED )?PRIVATE KEY-----",
+    {"id": "pem-private-key-opaque", "re": r"-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----",
      "hint": "Clé privée dans le dépôt : lire son type avec crypto-inventory-pki, et signaler sa présence (elle ne devrait pas être versionnée)."},
     {"id": "pem-certificate", "re": r"-----BEGIN CERTIFICATE-----",
      "hint": "Certificat dans le dépôt : l'inventorier avec crypto-inventory-pki."},
+    {"id": "mode-ecb", "re": r"(?<![A-Za-z])(?:MODE_)?ECB(?![A-Za-z])",
+     "hint": "Mode ECB : chiffre chaque bloc à l'identique et laisse voir la structure des données. À remplacer par un mode authentifié (GCM), quelle que soit la taille de clé."},
 ]
 
 BY_EXTENSION = {

@@ -1,7 +1,7 @@
 {
   "name": "pqc",
   "description": "Migration post-quantique : inventaire cryptographique du code, des serveurs (TLS, SSH, configurations) et des certificats, clés et HSM ; rapport de risque sourcé (alerte NSA de décembre 2026, calendrier quantique, eIDAS) ; remédiation mesurée avant et après.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
   "keywords": [
     "post-quantum",

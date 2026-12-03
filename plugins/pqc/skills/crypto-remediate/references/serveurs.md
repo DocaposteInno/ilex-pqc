@@ -36,9 +36,16 @@ Choisir selon qui se connecte :
 - **Clients non maîtrisés** (Web public) : garder `X25519MLKEM768`, seul groupe hybride que les
   navigateurs proposent, en le plaçant après le précédent.
 
-Liste recommandée pendant la transition, du plus solide au repli classique (vérifiée sur nginx 1.29 :
-un client qui propose les deux hybrides obtient `SecP384r1MLKEM1024`) :
-`SecP384r1MLKEM1024:X25519MLKEM768:secp384r1`. Ajouter `X25519` en dernier seulement si des clients
+Liste recommandée pendant la transition, du plus solide au repli classique :
+`SecP384r1MLKEM1024:X25519MLKEM768:secp384r1`.
+
+L'ordre du serveur ne suffit pas à imposer le plus solide. En TLS 1.3 le client envoie une clé pour
+un ou deux groupes seulement, d'ordinaire le premier de sa liste, et le serveur choisit parmi ceux-là.
+Mesuré avec `openssl s_server` 3.5.7 et cette liste : un client qui place `SecP384r1MLKEM1024` en tête
+l'obtient ; un client qui place `X25519MLKEM768` en tête obtient `X25519MLKEM768`, même avec la
+préférence serveur activée. La préférence serveur ne joue que si le client envoie une clé pour les
+deux groupes. Obtenir ML-KEM-1024 se règle donc aussi côté client ; la sonde donne ce que le serveur
+accepte, la capture ce que les clients obtiennent réellement. Ajouter `X25519` en dernier seulement si des clients
 anciens l'exigent : c'est une courbe de 256 bits.
 
 Les exemples ci-dessous utilisent cette liste.

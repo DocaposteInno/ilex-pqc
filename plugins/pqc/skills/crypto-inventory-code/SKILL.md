@@ -39,7 +39,10 @@ Les chemins `scripts/` et `references/` sont relatifs à ce dossier.
    vérifiée, clé de longue durée ou éphémère, donnée dont la confidentialité doit durer. Une
    vérification de signatures anciennes ne se supprime pas : la marquer « vérification seule ».
 6. **Traiter les indices** : un certificat ou une clé dans le dépôt relève de `crypto-inventory-pki` ;
-   une clé privée versionnée se signale à part, c'est un incident distinct.
+   une clé privée versionnée se signale à part, c'est un incident distinct. Le résumé liste dans
+   `fichiers_de_clés_et_certificats` tous les fichiers de ce type (`.key`, `.crt`, `.p12`, `.jks`…),
+   y compris les binaires que le script ne lit pas. Un indice « Mode ECB » demande de remplacer le
+   mode de chiffrement, quelle que soit la taille de clé.
 7. **Rendre** : le chemin du CBOM, le tableau des familles trouvées, les relectures de l'étape 4, et
    ce qui n'est pas couvert (voir ci-dessous). Proposer `crypto-risk-report` pour le classement.
 
@@ -66,7 +69,9 @@ une API interne ou une bibliothèque maison, puis relancer.
 - Les binaires, les dépendances compilées et la cryptographie faite par une bibliothèque tierce
   (un client HTTP, un pilote de base de données) ne sont pas vus : seul l'appel direct l'est.
 - Symétrique et hachage sont relevés là où l'algorithme est nommé (AES, 3DES, MD5, SHA-1, SHA-2) ; la
-  taille d'une clé AES est rarement écrite près de l'appel et sort souvent « à relever ».
+  taille d'une clé AES est rarement écrite près de l'appel et sort souvent « à relever ». Les JWT
+  symétriques (HS256) ne sont pas inventoriés ; une liste de refus (`['RS256', 'none']`) sort comme
+  un usage : la relire.
 - Un inventaire de code dit ce que le programme *peut* faire, pas ce que le serveur négocie réellement :
   pour cela, `crypto-audit-host`.
 

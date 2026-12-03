@@ -13,7 +13,7 @@ import json
 import re
 import uuid
 
-TOOL_VERSION = "0.1.0"
+TOOL_VERSION = "0.1.1"
 PROP = "ilex:pqc:"
 
 # ---------------------------------------------------------------------------
@@ -192,7 +192,7 @@ def _classify_symmetric(t: str):
 # Moteur de règles sur du texte (code source, fichiers de configuration)
 # ---------------------------------------------------------------------------
 
-LIST_SEP = re.compile(r"[\s:,;]+")
+LIST_SEP = re.compile(r"[\s:,;/]+")
 PSEUDO = {"ext-info-s", "ext-info-c", "kex-strict-s-v00@openssh.com",
           "kex-strict-c-v00@openssh.com", "default", "none"}
 
@@ -215,6 +215,11 @@ def scan_text(text: str, rules: list, *, source: str, location: str, context: st
     Une règle donne l'algorithme par `alg` (fixe), par le groupe nommé `alg`, ou par le
     groupe `list` (valeur d'une directive, découpée). `near` cherche une taille ou une courbe
     dans les lignes voisines. `strict` classe UNKNOWN un nom non reconnu au lieu de l'ignorer.
+    `symmetric` ne retient d'un nom que son chiffrement symétrique (suites TLS 1.2).
+
+    Dans une liste, un nom précédé de `-` ou `!` est un retrait : il n'est pas inventorié.
+    Avec `removal_prefix` (OpenSSH), un `-` en tête retire toute la liste des valeurs par
+    défaut : rien n'est inventorié et un indice renvoie à la sonde.
     """
     findings, hints = [], []
     lines = text.splitlines()
@@ -230,15 +235,27 @@ def scan_text(text: str, rules: list, *, source: str, location: str, context: st
                     continue
                 groups = m.groupdict()
                 if groups.get("list"):
-                    tokens = LIST_SEP.split(groups["list"].strip())
+                    value = groups["list"].strip().strip("\"'")
+                    if rule.get("removal_prefix") and value.startswith("-"):
+                        hints.append({"location": location, "line": no, "detail": line.strip()[:160],
+                                      "hint": "Directive de retrait (préfixe « - ») : ces algorithmes sont ôtés des "
+                                              "valeurs par défaut du logiciel, qui ne sont pas écrites ici. "
+                                              "Sonder le service pour connaître la liste effective."})
+                        continue
+                    tokens = LIST_SEP.split(value)
                 else:
                     tokens = [groups.get("alg") or rule.get("alg") or ""]
                 for tok in tokens:
-                    tok = tok.strip("+-^\"'[]()")
+                    tok = tok.strip("\"'[]()")
+                    if tok[:1] in ("-", "!"):
+                        continue  # retrait explicite
+                    tok = tok.strip("+^*?@")
                     if not tok or tok.lower() in PSEUDO:
                         continue
                     tok = rule.get("map", {}).get(tok.lower(), tok)
-                    asset = classify(tok)
+                    asset = _classify_symmetric(tok.lower()) if rule.get("symmetric") else classify(tok)
+                    if asset is not None and rule.get("symmetric") and asset["family"] != "SYM":
+                        asset = None
                     if asset is None:
                         if not rule.get("strict"):
                             continue
@@ -648,15 +665,15 @@ def to_cbom(findings: list, *, tool: str, target: str) -> dict:
                 if first.get(key):
                     cert[field] = first[key] + "T00:00:00Z"
             crypto = {"assetType": "certificate", "certificateProperties": cert}
-        occurrences = []
+        places: dict = {}
         for it in items:
-            occ = {"location": it["location"]}
+            occ = places.setdefault((it["location"], it.get("line")), {"location": it["location"]})
             if it.get("line"):
                 occ["line"] = it["line"]
             ctx = " | ".join(x for x in (it.get("rule"), it.get("detail")) if x)
-            if ctx:
-                occ["additionalContext"] = ctx[:300]
-            occurrences.append(occ)
+            if ctx and ctx not in occ.get("additionalContext", ""):
+                occ["additionalContext"] = " ; ".join(x for x in (occ.get("additionalContext"), ctx) if x)[:300]
+        occurrences = list(places.values())
         components.append({
             "type": "cryptographic-asset", "bom-ref": ref, "name": asset_name(first),
             "cryptoProperties": crypto,

@@ -60,7 +60,9 @@ Les chemins `scripts/` et `references/` sont relatifs à ce dossier. Python 3.9 
 - Un certificat a deux algorithmes : celui de sa clé, et celui avec lequel son émetteur l'a signé. Un
   certificat à clé P-384 signé par une autorité RSA 2048 dépend des deux.
 - Un même certificat présent à dix endroits est un seul actif avec dix emplacements : le script
-  regroupe par empreinte.
+  regroupe les certificats par empreinte. Les clés seules n'ont pas d'empreinte : elles sont
+  regroupées par type et taille, donc deux clés RSA 2048 distinctes forment un actif à deux
+  emplacements. Compter les clés par emplacement, pas par actif.
 - Un OID inconnu donne `UNKNOWN-oid:…` et non « sûr ». Les certificats composites (deux algorithmes
   dans une clé) ont des OID encore en cours de normalisation : les identifier à la main.
 - La présence d'une clé privée en clair dans un dépôt ou une image est un incident en soi, à signaler

@@ -8,15 +8,17 @@ un nom non reconnu plutôt que de l'ignorer.
 KEX, SIG = "key-exchange", "signature"
 
 RULES = [
-    {"id": "nginx-ssl-ecdh-curve", "re": r"(?:^|[;{\s])ssl_ecdh_curve\s+(?P<list>[^;#]+);", "usage": KEX, "strict": True},
+    {"id": "nginx-ssl-ecdh-curve", "re": r"(?:^|[;{\s])(?:ssl_ecdh_curve|ssl_conf_command\s+(?:Groups|Curves))\s+(?P<list>[^;#]+);", "usage": KEX, "strict": True},
     {"id": "apache-openssl-groups", "re": r"^\s*SSLOpenSSLConfCmd\s+(?:Curves|Groups)\s+(?P<list>\S+)", "usage": KEX, "strict": True},
     {"id": "haproxy-curves", "re": r"\b(?:ssl-default-(?:bind|server)-curves|curves)\s+(?P<list>[\w:.-]+)", "usage": KEX, "strict": True},
     {"id": "envoy-ecdh-curves", "re": r"\becdh_curves\s*:\s*\[?(?P<list>[^\]\n#]+)", "usage": KEX, "strict": True},
     {"id": "openssl-cnf-groups", "re": r"^\s*(?:Groups|Curves)\s*=\s*(?P<list>[^#\n]+)", "usage": KEX, "strict": True},
     {"id": "openssl-cnf-sigalgs", "re": r"^\s*SignatureAlgorithms\s*=\s*(?P<list>[^#\n]+)", "usage": SIG},
-    {"id": "ssh-kexalgorithms", "re": r"^\s*KexAlgorithms\s+(?P<list>\S+)", "usage": KEX, "strict": True, "flags": 2},
-    {"id": "ssh-key-algorithms", "re": r"^\s*(?:HostKeyAlgorithms|PubkeyAcceptedAlgorithms|PubkeyAcceptedKeyTypes|CASignatureAlgorithms|HostbasedAcceptedAlgorithms)\s+(?P<list>\S+)", "usage": SIG, "strict": True, "flags": 2},
-    {"id": "ssh-ciphers-macs", "re": r"^\s*(?:Ciphers|MACs)\s+(?P<list>\S+)", "flags": 2},
+    {"id": "ssh-kexalgorithms", "re": r"^\s*KexAlgorithms\s+(?P<list>\S+)", "usage": KEX, "strict": True, "flags": 2, "removal_prefix": True},
+    {"id": "ssh-key-algorithms", "re": r"^\s*(?:HostKeyAlgorithms|PubkeyAcceptedAlgorithms|PubkeyAcceptedKeyTypes|CASignatureAlgorithms|HostbasedAcceptedAlgorithms)\s+(?P<list>\S+)", "usage": SIG, "strict": True, "flags": 2, "removal_prefix": True},
+    {"id": "ssh-ciphers-macs", "re": r"^\s*(?:Ciphers|MACs)\s+(?P<list>\S+)", "flags": 2, "removal_prefix": True},
+    {"id": "tls12-ciphers", "re": r"(?:^|[;{\s])(?:ssl_ciphers|SSLCipherSuite(?!\s+TLSv1\.3)|ssl-default-(?:bind|server)-ciphers|ciphers|CipherString\s*=)\s+\"?(?P<list>[\w:!+@=-]+)", "symmetric": True},
+    {"id": "strongswan-proposals-sym", "re": r"^\s*(?:proposals|esp_proposals|ike|esp)\s*=\s*(?P<list>[^#\n]+)", "symmetric": True},
     {"id": "tls-ciphersuites", "re": r"(?:^|[;{\s])(?:ssl_conf_command\s+Ciphersuites|SSLCipherSuite\s+TLSv1\.3|ssl-default-bind-ciphersuites|Ciphersuites\s*=)\s*(?P<list>[\w:-]+)"},
     {"id": "wifi-key-mgmt", "re": r"^\s*wpa_key_mgmt\s*=\s*(?P<list>[^#\n]+)", "usage": KEX,
      "map": {"sae": "ecdh-p256", "ft-sae": "ecdh-p256", "owe": "ecdh-p256", "sae-ext-key": "ecdh-p384",
