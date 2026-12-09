@@ -12,8 +12,10 @@ La procédure complète (skill, agent, hook, test local) est la skill
 [ajouter-capacite](.claude/skills/ajouter-capacite/SKILL.md), chargée par Claude Code, Copilot CLI et
 OpenCode ; Codex la suit par le renvoi d'`AGENTS.md`. Elle n'existe qu'à cet endroit : une copie dans
 `.agents/skills/`, que Copilot CLI et OpenCode lisent aussi, ferait doublon ; selon le client, la skill
-serait chargée deux fois ou une copie masquerait l'autre (Copilot CLI n'en garde qu'une). Pour
-évaluer une skill : [docs/evaluer.md](docs/evaluer.md).
+serait chargée deux fois ou une copie masquerait l'autre (Copilot CLI n'en garde qu'une). Son
+`metadata.internal: true` la masque au CLI `skills` (`npx skills add`), qui sinon la copierait dans le projet
+d'un utilisateur avec les skills des plugins ; garder ce champ et la première phrase de la description :
+une installation par nom reste possible. Pour évaluer une skill : [docs/evaluer.md](docs/evaluer.md).
 
 ## 2. Vérifier
 
