@@ -1,5 +1,11 @@
 # Historique
 
+## Non publié
+
+Modèle 0.1.9 : la skill d'administration `ajouter-capacite` porte `metadata.internal: true` et n'est plus
+installée avec les plugins par `npx skills add`. Un projet qui l'a déjà reçue la retire par
+`npx skills remove ajouter-capacite`.
+
 ## 0.1.1 (2026-12-03)
 
 Corrections issues d'une recette de la version 0.1.0 sur un banc d'essai.

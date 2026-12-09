@@ -1,5 +1,5 @@
 # Métadonnées Copier : utiliser copier update/recopy, ne pas éditer à la main.
-_commit: v0.1.8
+_commit: v0.1.9
 _src_path: https://github.com/DocaposteInno/agent-capabilities-template.git
 ci: github
 description: 'Skills d''audit et de migration post-quantique : inventaire cryptographique

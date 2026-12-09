@@ -1,6 +1,8 @@
 ---
 name: ajouter-capacite
-description: Adds or changes a skill, agent or hook in this marketplace's plugins, then tests and checks it. Use when a contributor asks for a new capability or an update to an existing one.
+description: Internal to the marketplace repository that contains it; applies only when working inside that repository, never in a project where it was installed. Adds or changes a skill, agent or hook in this marketplace's plugins, then tests and checks it. Use when a contributor asks for a new capability or an update to an existing one.
+metadata:
+  internal: true
 ---
 
 Suivre ces étapes dans l'ordre.

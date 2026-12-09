@@ -31,7 +31,8 @@ uv run tools/marketplace.py host-setup   # réglages GitHub de docs/ci.md (secti
   on n'y écrit à la main que les champs de premier niveau (`owner`, `renames`) et les entrées externes.
   `metadata.description` vient de `.copier-answers.yml` : la changer par `copier update -d description=…`
   puis `build`.
-- `.claude/skills/` : procédure d'administration (skill `ajouter-capacite`), jamais publiée.
+- `.claude/skills/` : procédure d'administration (skill `ajouter-capacite`), jamais publiée ; son
+  `metadata.internal: true` la masque au CLI `skills` (`npx skills add`) : le garder.
 - `docs/ci.md` : CI, contrôles, chemins sensibles et réglages à faire chez l'hébergeur.
   `docs/organisation.md` : réglages d'organisation. `docs/evaluer.md` : évaluer une skill.
 
